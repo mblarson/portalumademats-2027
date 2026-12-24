@@ -1,6 +1,6 @@
 import React, {useLayoutEffect, useRef} from 'react';
 
-const phrase = 'NA LOJA UMADEMATS VOCÊ ENCONTRA  ·  ';
+const phrases = ['CULTO TODO  ·  ', 'TERCEIRO SÁBADO DO MÊS  ·  '];
 
 export function ShopWave() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -9,8 +9,8 @@ export function ShopWave() {
     const ctx = canvas.getContext('2d')!;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0, last = 0, visible = false, disposed = false;
-    let width = 0, band = 0, depth = 0, speed = 0, size = 0, period = 0;
-    let glyphs: {letter: string; x: number}[] = [];
+    let width = 0, band = 0, depth = 0, speed = 0, size = 0;
+    let rows: {period:number; glyphs:{letter:string; x:number}[]}[] = [];
     const offsets = [0,0], velocity = [0,0];
     let drag: {row:number; x:number; time:number} | null = null;
 
@@ -29,11 +29,12 @@ export function ShopWave() {
         ctx.lineTo(x,2*band+depth*(1+Math.sin(x*k)));
       }
       ctx.closePath();
-      ctx.fillStyle = getComputedStyle(canvas).color;
+      ctx.fillStyle = '#0a3663';
       ctx.fill();
-      ctx.fillStyle = getComputedStyle(canvas).getPropertyValue('--lime');
+      ctx.fillStyle = '#fff';
       for (let row=0;row<2;row++) {
-        let start = (offsets[row] + row * period * .45) % period;
+        const {period, glyphs} = rows[row];
+        let start = offsets[row] % period;
         if(start>0) start-=period;
         for(let left=start;left<width+size;left+=period) {
           for(const {letter,x:mid} of glyphs) {
@@ -56,7 +57,7 @@ export function ShopWave() {
         if(drag?.row===i) return;
         const target = i ? speed : -speed;
         velocity[i] += (target-velocity[i])*(1-Math.exp(-dt/.8));
-        offsets[i] = (offsets[i]+velocity[i]*dt)%period;
+        offsets[i] = (offsets[i]+velocity[i]*dt)%rows[i].period;
       });
       draw();
       frame=requestAnimationFrame(tick);
@@ -80,11 +81,14 @@ export function ShopWave() {
       ctx.scale(dpr,dpr);
       ctx.font='400 '+size+'px Bowlby, sans-serif';
       ctx.textAlign='center';
-      period=0;
-      glyphs=Array.from(phrase,letter=>{
-        const advance=ctx.measureText(letter).width-size*.02;
-        period+=advance;
-        return {letter,x:period-advance/2};
+      rows = phrases.map(phrase => {
+        let period = 0;
+        const glyphs = Array.from(phrase,letter=>{
+          const advance=ctx.measureText(letter).width-size*.02;
+          period+=advance;
+          return {letter,x:period-advance/2};
+        });
+        return {period, glyphs};
       });
       if(!last) {velocity[0]=-speed;velocity[1]=speed;}
       draw();
@@ -122,7 +126,7 @@ export function ShopWave() {
     };
   },[]);
   return <h2 className="shop-wave">
-    <span className="sr-only">Na loja Umademats você encontra</span>
+    <span className="sr-only">Culto todo terceiro sábado do mês</span>
     <canvas ref={ref} aria-hidden="true"/>
   </h2>;
 }

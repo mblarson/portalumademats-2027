@@ -93,6 +93,17 @@ interface HeroSectionProps {
   initialSlides?: HeroSlide[];
 }
 
+const DOCK_RATIO = .67;
+
+function HeroName() {
+  const [name, setName] = useState('UMADEMATS');
+  useEffect(() => {
+    const timer = window.setTimeout(() => setName('IEADMS'), 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return <strong key={name} className={name === 'IEADMS' ? 'name-in' : undefined}>{name}</strong>;
+}
+
 function useVideoDock(enabled: boolean) {
   const [target, setTarget] = useState<HTMLElement | null>(null);
   React.useLayoutEffect(() => {
@@ -137,7 +148,7 @@ function useVideoDock(enabled: boolean) {
       const pinned = section.getBoundingClientRect();
       top = end.top - pinned.top;
       left = end.left - start.left;
-      distance = start.height * .533;
+      distance = start.height * DOCK_RATIO;
       scale = Math.max(end.width/start.width, end.height/start.height);
       cropX = Math.max(0, (start.width-end.width/scale)/2);
       cropY = Math.max(0, (start.height-end.height/scale)*.4);
@@ -155,6 +166,8 @@ function useVideoDock(enabled: boolean) {
       hero.classList.toggle('video-origin', !motion.matches);
       measure();
     };
+    hero.style.setProperty('--dock-length', DOCK_RATIO * 100 + 'dvh');
+    section.parentElement?.style.setProperty('--dock-length', DOCK_RATIO * 100 + 'dvh');
     configure();
     const observer = new ResizeObserver(measure);
     [hero, card, section].forEach(el => observer.observe(el));
@@ -169,6 +182,7 @@ function useVideoDock(enabled: boolean) {
       section.classList.remove('video-dock');
       section.parentElement?.classList.remove('pinned-actions');
       hero.classList.remove('intro-ended');
+      hero.style.removeProperty('--dock-length');
       hero.classList.remove('video-origin');
     };
   }, [enabled]);
@@ -399,7 +413,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
     const element = document.getElementById(id);
     if (id === 'action-section' && element?.parentElement?.classList.contains('pinned-actions')) {
       const hero = containerRef.current!;
-      window.scrollTo({top: window.scrollY + hero.getBoundingClientRect().top + hero.offsetHeight * .54, behavior: 'smooth'});
+      window.scrollTo({top: window.scrollY + hero.getBoundingClientRect().top + hero.offsetHeight * DOCK_RATIO + 1, behavior: 'smooth'});
       return;
     }
     if (element) element.scrollIntoView({ behavior: 'smooth', block: id === 'action-section' ? 'start' : 'center' });
@@ -573,7 +587,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
 
           {!currentSlide.title?.trim() && (
             <h1 className="cover-title" key={currentSlide.id}>
-              <span>Nós{mobileCover ? <br /> : " "}somos da<br /><strong>Umademats</strong></span>{' '}
+              <span>Nós{mobileCover ? <br /> : " "}somos da<br /><HeroName /></span>{' '}
               {mobileCover ? (
                 <button className="mobile-tag" onClick={() => scrollToSection('action-section')}>Aqui Jesus Reina</button>
               ) : <span>Aqui Jesus Reina</span>}

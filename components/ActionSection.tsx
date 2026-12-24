@@ -14,6 +14,47 @@ interface ActionSectionProps {
   theme?: 'default' | 'copa';
 }
 
+function LideraClip() {
+  const ref = React.useRef<HTMLVideoElement>(null);
+  React.useEffect(() => {
+    const video = ref.current!;
+    const card = video.closest('#lidera-card')!;
+    const section = card.closest('section')!;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const saveData = (navigator as Navigator & {connection?: {saveData?: boolean}}).connection?.saveData;
+    let visible = false;
+    const sync = () => {
+      const docking = section.classList.contains('video-dock') && !card.classList.contains('show-artwork');
+      if (!visible || docking || reduced.matches || saveData || document.hidden) {
+        video.pause();
+        return;
+      }
+      if (!video.hasAttribute('src')) video.src = '/lidera-card.mp4';
+      video.play().catch(() => { /* Keep the poster if playback is blocked. */ });
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(card);
+    const changes = new MutationObserver(sync);
+    for (const el of [section, card]) changes.observe(el, {attributes:true, attributeFilter:['class']});
+    reduced.addEventListener('change', sync);
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      observer.disconnect();
+      changes.disconnect();
+      reduced.removeEventListener('change', sync);
+      document.removeEventListener('visibilitychange', sync);
+      video.pause();
+    };
+  }, []);
+  return <div className="lidera-clip">
+    <video ref={ref} muted loop playsInline preload="none" poster="/lidera-poster.webp"
+      width="960" height="540" aria-label="Lidera Umademats" />
+  </div>;
+}
+
 export const ActionSection: React.FC<ActionSectionProps> = ({ onNavigate, previewConfig, theme = 'default' }) => {
   const { config: storedConfig, loading } = useSiteConfig();
   const activeConfig = previewConfig || (loading ? DEFAULT_SITE_CONFIG : storedConfig);
@@ -47,15 +88,9 @@ export const ActionSection: React.FC<ActionSectionProps> = ({ onNavigate, previe
     >
       
       <Grain />
-      <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
-        {/* Subtle halftone overlay to add texture to the checkerboard without using images */}
-        <div 
-          className="absolute inset-0 opacity-[0.05]"
-          style={{ 
-            backgroundImage: 'radial-gradient(#000 1px, transparent 0)', 
-            backgroundSize: '20px 20px' 
-          }}
-        />
+      <div className="pitch" aria-hidden="true">
+        <div className="pitch-end" />
+        <div className="pitch-end" />
       </div>
 
       <div className="max-container w-full max-w-6xl mx-auto px-4 relative z-10">
@@ -83,12 +118,11 @@ export const ActionSection: React.FC<ActionSectionProps> = ({ onNavigate, previe
             style={{ willChange: 'transform' }}
           >
               <img 
-                src="https://res.cloudinary.com/dcmi2z6xp/image/upload/v1776967114/ChatGPT_Image_23_de_abr._de_2026_13_57_03_wltyjr.png" 
+                src="/games-card.webp"
                 alt="Games Umademats"
                 className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                 loading="lazy"
               />
-              <span aria-hidden="true" className="action-label">Games Umademats</span>
           </motion.div>
 
           <motion.div
@@ -101,12 +135,7 @@ export const ActionSection: React.FC<ActionSectionProps> = ({ onNavigate, previe
             className={`order-1 md:order-3 lg:order-3 md:col-span-2 lg:col-span-1 relative bg-brand-dark rounded-[1.5rem] md:rounded-[2rem] aspect-[2.8/1] sm:aspect-[2.6/1] md:aspect-video lg:aspect-[16/10] overflow-hidden cursor-pointer border-2 border-white/10 ${isCopa ? 'hover:border-[#ffdf00]' : 'hover:border-brand-green'} group shadow-2xl transition-all`}
             style={{ willChange: 'transform' }}
           >
-              <img 
-                src="/lidera-capa.webp"
-                alt="Lidera Umademats" width="1440" height="810"
-                className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                loading="lazy"
-              />
+              <LideraClip />
           </motion.div>
 
           <motion.div
@@ -119,12 +148,11 @@ export const ActionSection: React.FC<ActionSectionProps> = ({ onNavigate, previe
             style={{ willChange: 'transform' }}
           >
               <img 
-                src="https://res.cloudinary.com/dcmi2z6xp/image/upload/v1776967114/ChatGPT_Image_23_de_abr._de_2026_13_56_52_jr56qo.png" 
-                alt="Plano de Leitura"
+                src="/jornada-card.webp"
+                alt="Plano de Leitura — Jornada Bíblica"
                 className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                 loading="lazy"
               />
-              <span aria-hidden="true" className="action-label">Plano de Leitura</span>
           </motion.div>
 
         </div>

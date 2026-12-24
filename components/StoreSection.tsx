@@ -1,3 +1,4 @@
+import { Declaration } from './Declaration';
 import { Grain } from './Grain';
 
 import React from 'react';
@@ -11,7 +12,7 @@ interface Product {
 }
 
 const PRODUCTS: Product[] = [
-  {id:'1', name:'Box Umademats'},
+  {id:'bone', name:'Boné Umademats', wide:true},
   {id:'6', name:'Sou da Bleia • Marrom', wide:true},
   {id:'7', name:'Sou da Bleia • Azul-marinho', wide:true},
 ];
@@ -73,6 +74,7 @@ function ProductStack() {
     <div className="shop-stage">
       <Grain />
       <ShopWave />
+      <Declaration shop />
       <div className="shop-deck">
         {PRODUCTS.map(product => <figure key={product.id} className={product.wide ? "wide-product" : undefined}>
           <ProductImage product={product} />
@@ -98,6 +100,7 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
     <section>
       <Grain />
       <ShopWave />
+      <Declaration shop />
       <div className="shop-loop">
         <motion.div className="shop-belt"
           initial={{x:'0%'}} whileInView={{x:reduced ? '0%' : ['0%', '-50%']}}

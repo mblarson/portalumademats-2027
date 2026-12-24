@@ -1,3 +1,4 @@
+import { Declaration } from './Declaration';
 import React, {useEffect, useRef} from 'react';
 
 function Wheel({x}: {x:number}) {
@@ -9,30 +10,6 @@ function Wheel({x}: {x:number}) {
       <circle r="4.5" fill="#a78bfa" stroke="#020617" strokeWidth="2"/>
     </g>
   </g>;
-}
-
-function Declaration() {
-  const phrase = React.useRef<HTMLParagraphElement>(null);
-  React.useEffect(() => {
-    const element = phrase.current!;
-    let observer: IntersectionObserver;
-    const observe = () => {
-      observer?.disconnect();
-      observer = new IntersectionObserver(([entry]) => {
-        element.classList.toggle('entered', entry.isIntersecting || entry.boundingClientRect.bottom < 0);
-      }, {rootMargin: '0px 0px -' + Math.round(window.innerHeight * .2) + 'px 0px'});
-      observer.observe(element);
-    };
-    observe();
-    window.addEventListener('resize', observe);
-    return () => {
-      window.removeEventListener('resize', observe);
-      observer.disconnect();
-    };
-  }, []);
-  return <p className="declaration" ref={phrase} aria-label="Aqui Jesus reina">
-    <span aria-hidden="true"><span>Aqui</span> <span>Jesus</span> <span>Reina</span></span>
-  </p>;
 }
 
 export function SkateReveal() {

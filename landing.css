@@ -86,7 +86,8 @@
 }
 @media(min-width:768px){
  #action-section .grid{grid-template-columns:repeat(3,1fr)}
- #action-section .grid>div{grid-column:auto;aspect-ratio:2.5/1}
+ #action-section .grid>div{grid-column:auto;aspect-ratio:1;align-self:center}
+ #action-section .grid{grid-template-columns:9fr 9fr 16fr}
 }
 @media(max-width:767px){
 
@@ -120,7 +121,7 @@
  .cover .nav-away button:focus-visible>div{transform:none}
  .cover.intro-ended .slide-copy,.cover.intro-ended .mobile-tag{pointer-events:none}
  .action-track.pinned-actions{position:relative;margin-top:-100dvh;padding-bottom:0;height:auto;background:var(--paper)}
- .action-track.pinned-actions::after{content:"";display:block;height:165dvh}
+ .action-track.pinned-actions::after{content:"";display:block;height:calc(var(--dock-length) + 111.7dvh)}
  .pinned-actions #action-section{position:sticky;top:0}
  #action-section.video-dock .grid>div:not(#lidera-card){
    animation:none;translate:calc((1 - var(--cards-in)) * var(--from)) 0;
@@ -149,12 +150,12 @@
  #action-section h2{color:var(--lime);text-align:left;font-size:min(8.65vw,44px);line-height:.98}
  #action-section h2 span{color:inherit}
  #action-section .grid{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-width:none;gap:8px}
- #action-section .grid>div:nth-child(n){rotate:0deg;translate:none;aspect-ratio:1.07;box-shadow:0 2px 8px #02061726;border-radius:15px}
+ #action-section .grid>div:nth-child(n){rotate:0deg;translate:none;aspect-ratio:1;box-shadow:0 2px 8px #02061726;border-radius:15px}
  #action-section .grid>div.order-1{grid-column:1/-1;aspect-ratio:16/9;border-radius:18px}
- #action-section .grid img{object-position:100% center}
+ #action-section .grid img{object-position:center}
  #action-section .grid .order-1{background:#1a1008}
  #action-section .grid .order-1 img{object-position:center}
- #action-section .grid .order-3 img{object-position:9% center}
+
  #action-section .grid .action-label{z-index:1}
  #action-section h2{filter:none}
  #action-section .grid>div:active{scale:.98}
@@ -162,7 +163,7 @@
  .landing .market{background:var(--forest)}
  .shop-track{position:relative;height:calc(100svh + var(--slides) * 52svh);min-height:100dvh}
  .shop-stage{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow:clip;gap:4svh;padding:calc(58px + env(safe-area-inset-top)) 0 4svh}
- .shop-deck{position:relative;height:min(52svh,119vw);aspect-ratio:9/16;flex:none}
+ .shop-deck{position:relative;width:min(90vw,76svh);aspect-ratio:16/9;flex:none}
  .shop-deck figure{position:absolute;inset:0;margin:0;border-radius:22px;overflow:hidden;background:#fff;border:3px solid white;box-shadow:0 6px 18px #02061730;will-change:transform}
  .shop-deck img{height:100%;width:100%;object-fit:cover}
  .market figure figcaption{position:absolute;bottom:12px;left:12px;background:var(--forest);color:var(--lime);border:1px solid currentColor;border-radius:40px;font:700 11px/1 Satoshi,sans-serif;text-transform:uppercase;padding:7px 13px}
@@ -198,9 +199,9 @@
    overflow:visible;animation:none;transform:none!important;scale:none;
    background:transparent;box-shadow:none;z-index:2
  }
- #action-section.video-dock #lidera-card>img{border-radius:18px;scale:1}
+ #action-section.video-dock #lidera-card>.lidera-clip{border-radius:18px}
  #action-section.video-dock #lidera-card:after{border-radius:0 0 18px 18px}
- #action-section.video-dock #lidera-card:not(.show-artwork)>img,
+ #action-section.video-dock #lidera-card:not(.show-artwork)>.lidera-clip,
  #action-section.video-dock #lidera-card:not(.show-artwork):after{visibility:hidden}
  #action-section.video-dock #lidera-card.show-artwork{background:#1a1008}
  #lidera-card.show-artwork>video{opacity:0;transition:opacity .45s ease}
@@ -271,13 +272,13 @@
 .landing #about-section .shop-arch{z-index:11}
 @media(max-width:1199px){.shop-arch{width:130%}}
 @media(max-width:809px){
- .shop-wave canvas{height:170px}
+ .shop-wave canvas{height:min(170px,23svh)}
  .shop-arch{width:200%}
  .landing #about-section h2.font-fun span:first-child{padding-top:max(176px,41vw)}
 }
 @media(min-width:768px){
  .market section{padding:0 0 5vw}
- .shop-loop{overflow:hidden;padding:clamp(54px,6vw,110px) 0}
+ .shop-loop{overflow:hidden;padding:clamp(32px,4vw,75px) 0}
  .shop-belt{display:flex;align-items:center;width:max-content;gap:36px;padding:0 18px}
  .shop-belt figure{position:relative;overflow:hidden}
  .shop-belt img{width:100%;height:100%;object-fit:cover;transition:transform .55s}
@@ -287,9 +288,9 @@
 }
 @media(max-width:767px){
 
- .shop-deck .wide-product{inset:50% auto auto 50%;translate:-50% -50%;width:90vw;aspect-ratio:16/9}
+ .shop-deck .wide-product{inset:50% auto auto 50%;translate:-50% -50%;width:100%;aspect-ratio:16/9}
  .shop-deck .wide-product img{object-fit:cover}
- .shop-stage{gap:clamp(20px,4svh,50px)}
+ .shop-stage{gap:clamp(16px,4svh,50px)}
 }
 @media(max-width:767px) and (prefers-reduced-motion:reduce),(max-width:767px) and (max-height:480px){
  .shop-deck .wide-product{inset:auto;translate:none;grid-column:1/-1;width:100%}
@@ -321,7 +322,7 @@
   .video-dock #lidera-card .action-label,#lidera-card>video{
    animation:dock-intro auto linear both;
    animation-timeline:scroll(root block);
-   animation-range:0px 53.3dvh
+   animation-range:0px var(--dock-length)
   }
   #lidera-card>video{animation-name:dock-video;animation-timing-function:cubic-bezier(.333,.667,.667,1)}
   #action-section.video-dock .max-container>div:first-child{animation-name:dock-heading}
@@ -390,16 +391,16 @@
  .forest-grain.is-visible::before{animation:grain-step .625s steps(1) infinite}
  .declaration>span{transform:rotateY(-50deg) rotateX(-20deg)}
  .declaration>span>span{opacity:0}
- #action-section:is(:not(.video-dock),:has(.show-artwork)) .declaration.entered>span{
+ :is(#action-section:not(.video-dock),#action-section:has(.show-artwork),.market) .declaration.entered>span{
    transform:rotateY(0deg) rotateX(0deg);
    transition:transform 1.5s cubic-bezier(.165,.84,.44,1);
    transition-timing-function:linear(0,.1855,.3439,.478,.5904,.6836,.7599,.8215,.8704,.9085,.9375,.959,.9744,.985,.9919,.9961,.9984,.9995,.9999,1,1)
  }
- #action-section:is(:not(.video-dock),:has(.show-artwork)) .declaration.entered>span>span{
+ :is(#action-section:not(.video-dock),#action-section:has(.show-artwork),.market) .declaration.entered>span>span{
    opacity:1;transition:opacity 10ms linear
  }
- #action-section .declaration.entered>span>span:nth-child(2){transition-delay:70ms}
- #action-section .declaration.entered>span>span:nth-child(3){transition-delay:140ms}
+ :is(#action-section,.market) .declaration.entered>span>span:nth-child(2){transition-delay:70ms}
+ :is(#action-section,.market) .declaration.entered>span>span:nth-child(3){transition-delay:140ms}
 }
 
 /* Rove's bottom-left safe area, with the portal's original display face. */
@@ -419,10 +420,18 @@
 .cover .slide-copy>.relative>.relative{padding:0}
 .cover .slide-copy>.relative>.relative>div{align-items:flex-start;padding:0}
 #action-section .grid>div#lidera-card{aspect-ratio:16/9;align-self:center}
-#lidera-card img{object-fit:cover}
+.lidera-clip{width:100%;height:100%;overflow:hidden;pointer-events:none}
+.lidera-clip video{display:block;width:100%;height:100%;object-fit:cover}
+.cover .cover-title{line-height:.81!important}
+.cover-title strong{display:inline-block;vertical-align:top}
+@media(prefers-reduced-motion:no-preference){
+ .cover-title .name-in{animation:name-in .28s ease-out both}
+}
+@keyframes name-in{from{opacity:0;transform:translateY(.09em)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:767px){
  .cover{--hero-left:4.1vw;--hero-bottom:max(6svh,env(safe-area-inset-bottom))}
- .cover .cover-title,.cover :is(.hero-main-title,.hero-secondary-title){font-size:min(13vw,11.5svh)!important;line-height:1.1!important}
+ .cover .cover-title,.cover :is(.hero-main-title,.hero-secondary-title){font-size:min(13vw,11.5svh)!important}
+ .cover :is(.hero-main-title,.hero-secondary-title){line-height:1.1!important}
  .cover .slide-copy>.relative{max-width:100%}
  .cover .hero-secondary-title+div,.cover .mobile-tag{height:42px;margin-top:clamp(20px,5svh,44px);font-size:18px}
  .cover .hero-secondary-title+div svg{width:20px}
@@ -452,4 +461,39 @@
  .skate-run{animation:var(--ride-name,none) 3.2s cubic-bezier(.27,.32,.64,.76) both}
  .skate-run svg{animation:var(--jump-name,none) 3.2s linear both}
  .skate-wheel{animation:var(--wheel-name,none) .17s linear 19}
+}
+
+/* Pitch markings behind the controls, oriented to the screen. */
+#action-section::before,#action-section::after{display:none}
+.pitch{
+ position:absolute;inset:3% 3vw;pointer-events:none;color:rgba(208,255,187,.22);
+ border:2px solid currentColor;overflow:hidden;
+ background:linear-gradient(currentColor,currentColor) center/2px 100% no-repeat,
+ repeating-linear-gradient(90deg,#baff8d06 0 10%,transparent 10% 20%)
+}
+.pitch::before,.pitch::after,.pitch-end::before,.pitch-end::after{
+ content:"";position:absolute;top:50%;left:50%;translate:-50% -50%;border:2px solid;border-radius:50%
+}
+.pitch::before{width:18%;aspect-ratio:1}
+.pitch::after{width:8px;height:8px;background:currentColor}
+.pitch-end{position:absolute;left:-2px;top:20%;height:60%;width:16%;border:2px solid}
+.pitch-end:last-child{left:auto;right:-2px;rotate:180deg}
+.pitch-end::before{left:0;width:68%;height:46%;border-radius:0}
+.pitch-end::after{left:100%;width:55%;aspect-ratio:1;clip-path:inset(0 0 0 50%)}
+.landing .market h2.shop-title{
+ position:relative;z-index:2;color:var(--lime);text-align:left;animation:none;
+ width:100%;padding:0 4.4vw;margin:3vw 0 0;font:400 min(9vw,144px)/.94 Bowlby,sans-serif;
+ letter-spacing:-.045em;text-transform:uppercase;flex:none
+}
+@media(max-width:767px){
+ .pitch{inset:46px 2.2vw 0;min-height:calc(100svh - 68px);
+  background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat,
+   repeating-linear-gradient(0deg,#baff8d06 0 10%,transparent 10% 20%)}
+ .pitch::before{width:32%}
+ .pitch-end{inset:-2px 20% auto;width:60%;height:14%}
+ .pitch-end:last-child{inset:auto 20% -2px}
+ .pitch-end::before{left:50%;top:0;width:46%;height:68%}
+ .pitch-end::after{left:50%;top:100%;width:36%;clip-path:inset(50% 0 0)}
+ .landing .market h2.shop-title{font-size:min(12vw,70px);margin:0;padding-inline:5vw}
+ .shop-stage .shop-deck{align-self:center;margin-top:min(3svh,30px)}
 }
