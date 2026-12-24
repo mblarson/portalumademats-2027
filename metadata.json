@@ -1,0 +1,6 @@
+{
+  "name": "Portal Umademats",
+  "description": "Portal Umademats com Copa do Mundo tema, Estoque independente persistente e visualização animada de alto desempenho.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

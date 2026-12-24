@@ -1,0 +1,15 @@
+{
+  "redirects": [
+    {
+      "source": "/pedidoscamisetas",
+      "destination": "https://projeto-camiseta.vercel.app/",
+      "permanent": false
+    },
+    {
+      "source": "/pedidoscamisetas/:path*",
+      "destination": "https://projeto-camiseta.vercel.app/:path*",
+      "permanent": false
+    }
+  ],
+  "framework": "nextjs"
+}

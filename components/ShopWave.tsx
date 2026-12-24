@@ -1,0 +1,128 @@
+import React, {useLayoutEffect, useRef} from 'react';
+
+const phrase = 'NA LOJA UMADEMATS VOCÊ ENCONTRA  ·  ';
+
+export function ShopWave() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const canvas = ref.current!;
+    const ctx = canvas.getContext('2d')!;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let frame = 0, last = 0, visible = false, disposed = false;
+    let width = 0, band = 0, depth = 0, speed = 0, size = 0, period = 0;
+    let glyphs: {letter: string; x: number}[] = [];
+    const offsets = [0,0], velocity = [0,0];
+    let drag: {row:number; x:number; time:number} | null = null;
+
+    function draw() {
+      const k = 2 * Math.PI / width;
+      const height = band*2 + depth*2;
+      ctx.clearRect(0,0,width,height);
+      ctx.beginPath();
+      const segments = Math.max(36, Math.round(width/20));
+      for(let i=0;i<=segments;i++) {
+        const x = width*i/segments;
+        ctx.lineTo(x,depth*(1+Math.sin(x*k)));
+      }
+      for(let i=segments;i>=0;i--) {
+        const x = width*i/segments;
+        ctx.lineTo(x,2*band+depth*(1+Math.sin(x*k)));
+      }
+      ctx.closePath();
+      ctx.fillStyle = getComputedStyle(canvas).color;
+      ctx.fill();
+      ctx.fillStyle = getComputedStyle(canvas).getPropertyValue('--lime');
+      for (let row=0;row<2;row++) {
+        let start = (offsets[row] + row * period * .45) % period;
+        if(start>0) start-=period;
+        for(let left=start;left<width+size;left+=period) {
+          for(const {letter,x:mid} of glyphs) {
+            const x=left+mid;
+            if(x < -size || x>width+size || letter===' ') continue;
+            const slope = Math.atan(k*depth*Math.cos(k*x));
+            ctx.save();
+            ctx.translate(x,(row+.5)*band + depth*(1+Math.sin(k*x)));
+            ctx.rotate(Math.max(-Math.PI/15,Math.min(Math.PI/15,slope)));
+            ctx.fillText(letter,0,size*.37);
+            ctx.restore();
+          }
+        }
+      }
+    }
+    function tick(now:number) {
+      const dt = last ? Math.min(.08,(now-last)/1000) : 0;
+      last=now;
+      offsets.forEach((_,i)=>{
+        if(drag?.row===i) return;
+        const target = i ? speed : -speed;
+        velocity[i] += (target-velocity[i])*(1-Math.exp(-dt/.8));
+        offsets[i] = (offsets[i]+velocity[i]*dt)%period;
+      });
+      draw();
+      frame=requestAnimationFrame(tick);
+    }
+    function sync() {
+      cancelAnimationFrame(frame);
+      last=0;
+      if(visible && !reduced.matches) frame=requestAnimationFrame(tick);
+    }
+    function measure() {
+      if(disposed || !canvas.clientWidth) return;
+      width=canvas.clientWidth;
+      const small=width<810;
+      band=small?76:122;
+      depth=small?9:26;
+      speed=small?50:75;
+      size=small?32:width<960?42:width<1200?50:width<1440?60:70;
+      const dpr=Math.min(3,devicePixelRatio);
+      canvas.width=Math.round(width*dpr);
+      canvas.height=Math.round((band+depth)*2*dpr);
+      ctx.scale(dpr,dpr);
+      ctx.font='400 '+size+'px Bowlby, sans-serif';
+      ctx.textAlign='center';
+      period=0;
+      glyphs=Array.from(phrase,letter=>{
+        const advance=ctx.measureText(letter).width-size*.02;
+        period+=advance;
+        return {letter,x:period-advance/2};
+      });
+      if(!last) {velocity[0]=-speed;velocity[1]=speed;}
+      draw();
+    }
+    function down(e:PointerEvent) {
+      if(!e.isPrimary || e.button!==0) return;
+      canvas.setPointerCapture(e.pointerId);
+      drag={row:e.offsetY<band+depth?0:1,x:e.clientX,time:e.timeStamp};
+      velocity[drag.row]=0;
+    }
+    function move(e:PointerEvent) {
+      if(!drag || !e.isPrimary) return;
+      const dx=e.clientX-drag.x;
+      offsets[drag.row]+=dx;
+      velocity[drag.row]=Math.min(650,Math.max(-650,1000*dx/Math.max(1,e.timeStamp-drag.time)));
+      drag.x=e.clientX;drag.time=e.timeStamp;
+      if(reduced.matches) draw();
+    }
+    function up(){drag=null}
+    const resize=new ResizeObserver(measure);
+    const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()});
+    measure();
+    document.fonts.load('32px Bowlby').then(measure);
+    resize.observe(canvas);observer.observe(canvas);
+    reduced.addEventListener('change',sync);
+    canvas.addEventListener('pointerdown',down);
+    canvas.addEventListener('pointermove',move);
+    canvas.addEventListener('lostpointercapture',up);
+    return ()=>{
+      disposed=true;resize.disconnect();observer.disconnect();cancelAnimationFrame(frame);
+      reduced.removeEventListener('change',sync);
+      canvas.removeEventListener('pointerdown',down);
+      canvas.removeEventListener('pointermove',move);
+      canvas.removeEventListener('lostpointercapture',up);
+    };
+  },[]);
+  return <h2 className="shop-wave">
+    <span className="sr-only">Na loja Umademats você encontra</span>
+    <canvas ref={ref} aria-hidden="true"/>
+  </h2>;
+}

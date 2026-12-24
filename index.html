@@ -1,0 +1,107 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    
+    <!-- Open Graph / WhatsApp / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="UMADEMATS - Portal Oficial" />
+    <meta property="og:site_name" content="UMADEMATS" />
+    <meta property="og:url" content="https://www.umademats.com.br" />
+    <meta property="og:description" content="Portal oficial UMADEMATS 2027 • JUBILEU DE OURO. Confira as novidades, plano de leitura e inscrições." />
+    
+    <!-- Cache Busting for Social Icons: Alterado para v=3.0.1 para forçar o re-crawl do WhatsApp -->
+    <meta property="og:image" content="https://raw.githubusercontent.com/mblarson/imagens/main/iconezapumademats.png?v=3.0.1" />
+    <meta property="og:image:secure_url" content="https://raw.githubusercontent.com/mblarson/imagens/main/iconezapumademats.png?v=3.0.1" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1024" />
+    <meta property="og:image:height" content="1024" />
+
+    <title>UMADEMATS - Portal</title>
+    
+    <!-- Ícones e Favicons -->
+    <!-- Preconnect to image sources -->
+    <link rel="preconnect" href="https://raw.githubusercontent.com">
+    <link rel="preconnect" href="https://drive.google.com">
+    <link rel="preconnect" href="https://res.cloudinary.com">
+    
+    <!-- Hero Image Preload (Cloudinary) -->
+    <link rel="preload" as="image" href="https://res.cloudinary.com/dcmi2z6xp/image/upload/v1776888819/SLIDEEMP%C3%89_faxad2.webp" />
+    
+    <!-- Bible Reading Video Preload (Mobile only, but browser handles media queries in preload) -->
+    <link rel="preload" as="video" href="https://res.cloudinary.com/dcmi2z6xp/video/upload/f_auto,q_auto/v1776882503/leiturabiblica_wqle8r.mp4" media="(max-width: 767px)" />
+
+    <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/mblarson/imagens/main/logo50anosquadrada.png" />
+    <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/mblarson/imagens/main/logo50anosquadrada.png" />
+    <meta name="msapplication-TileImage" content="https://raw.githubusercontent.com/mblarson/imagens/main/logo50anosquadrada.png" />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Inter:wght@400;700;900&family=Merriweather:wght@300;400;700&family=Montserrat:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+              display: ['Anton', 'sans-serif'],
+              fun: ['Bangers', 'cursive'],
+              serif: ['Merriweather', 'serif'],
+              montserrat: ['Montserrat', 'sans-serif'],
+            },
+            colors: {
+              'brand-purple': '#5b21b6',
+              'brand-neon': '#ccff00',
+              'brand-pink': '#ec4899',
+              'brand-dark': '#0f0f0f',
+              'brand-green': '#00D166',
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      /* Hide scrollbar for Chrome, Safari and Opera */
+      .no-scrollbar::-webkit-scrollbar {
+          display: none;
+      }
+      /* Hide scrollbar for IE, Edge and Firefox */
+      .no-scrollbar {
+          -ms-overflow-style: none;  /* IE and Edge */
+          scrollbar-width: none;  /* Firefox */
+      }
+      html, body {
+        overflow-x: clip;
+        width: 100%;
+        position: relative;
+      }
+      /* Prevent fonts from growing too much on ultra-wide screens */
+      @media (min-width: 1601px) {
+        body {
+          font-size: 18px;
+        }
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "lucide-react": "https://esm.sh/lucide-react@^0.562.0",
+    "framer-motion": "https://esm.sh/framer-motion@^12.23.26",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "react": "https://esm.sh/react@^19.2.3",
+    "react-dom": "https://esm.sh/react-dom@^19.2.3",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+    "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@2"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,19 @@
+# Portal UMADEMATS 2027
+
+Portal em Next.js com a página inicial, a loja, o Lidera e a leitura bíblica. O histórico deste projeto é independente do repositório anterior.
+
+## Desenvolvimento
+
+Use Node.js 22 ou 24. Execute `npm ci` e `npm run dev`. Abra http://localhost:3000. Para produção, execute `npm run build` e `npm start`.
+
+## Configuração
+
+Copie `.env.example` para `.env.local` e defina novas senhas para administração e registro de presença. Sem essas variáveis, as duas verificações ficam fechadas. Configure as mesmas variáveis no servidor de produção. Não reutilize senhas do código antigo.
+
+O cliente em `lib/supabaseClient.ts` mantém a URL e a chave pública anônima do Supabase original. O banco é compartilhado com o portal anterior. Antes de liberar o acesso em produção, revise as políticas RLS e as permissões no Supabase. As verificações de interface não protegem o banco. Autorize a nova URL de retorno no Supabase para o login Google.
+
+## Prévias
+
+- `/mobile.html` e `/desktop.html` abrem a página inicial.
+- `/loja-mobile.html` e `/loja-desktop.html` abrem a loja. As imagens 6 e 7 são versões provisórias das camisetas.
+- `/previa-lidera` utiliza dados simulados. A rota `/lideraumademats` usa o login real.

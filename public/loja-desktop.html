@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loja UMADEMATS · Prévia desktop</title>
+<style>
+body{margin:0;background:#020617;overflow:hidden}
+iframe{position:absolute;inset:0;border:0;transform-origin:top left}
+</style>
+<iframe title="UMADEMATS em tela de computador" src="/"></iframe><script>
+const portal = document.querySelector('iframe');
+portal.addEventListener('load', () => {
+  const doc = portal.contentDocument;
+  const goToShop = () => {
+    const shop = doc.querySelector('.shop-track, .market section');
+    if (!shop) return false;
+    requestAnimationFrame(() => shop.scrollIntoView({block:'start',behavior:'instant'}));
+    return true;
+  };
+  if (!goToShop()) {
+    const observer = new MutationObserver(() => { if (goToShop()) observer.disconnect() });
+    observer.observe(doc.body,{subtree:true,childList:true});
+    setTimeout(()=>observer.disconnect(),15000);
+  }
+}, {once:true});
+</script>
+
+<script>
+const frame=document.querySelector('iframe')
+function fit(){
+  const scale=Math.min(1,innerWidth/1280)
+  frame.width=Math.round(innerWidth/scale)
+  frame.height=Math.min(Math.round(innerHeight/scale),Math.max(innerHeight,960))
+  frame.style.transform='scale('+scale+')'
+  frame.style.top=Math.max(0,(innerHeight-frame.height*scale)/2)+'px'
+}
+fit()
+addEventListener('resize',fit)
+</script>
+</html>
