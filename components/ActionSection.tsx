@@ -14,31 +14,32 @@ interface ActionSectionProps {
   theme?: 'default' | 'copa';
 }
 
-function LideraClip() {
+function CardClip({ name, label }: { name: 'lidera' | 'games' | 'jornada'; label: string }) {
+  const wide = name === 'lidera';
   const ref = React.useRef<HTMLVideoElement>(null);
   React.useEffect(() => {
     const video = ref.current!;
-    const card = video.closest('#lidera-card')!;
-    const section = card.closest('section')!;
+    const section = video.closest('section')!;
+    const dockTarget = section.querySelector('#lidera-card')!;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const saveData = (navigator as Navigator & {connection?: {saveData?: boolean}}).connection?.saveData;
     let visible = false;
     const sync = () => {
-      const docking = section.classList.contains('video-dock') && !card.classList.contains('show-artwork');
+      const docking = section.classList.contains('video-dock') && !dockTarget.classList.contains('show-artwork');
       if (!visible || docking || reduced.matches || saveData || document.hidden) {
         video.pause();
         return;
       }
-      if (!video.hasAttribute('src')) video.src = '/lidera-card.mp4';
+      if (!video.hasAttribute('src')) video.src = `/${name}-card.mp4`;
       video.play().catch(() => { /* Keep the poster if playback is blocked. */ });
     };
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       sync();
     });
-    observer.observe(card);
+    observer.observe(video);
     const changes = new MutationObserver(sync);
-    for (const el of [section, card]) changes.observe(el, {attributes:true, attributeFilter:['class']});
+    for (const el of [section, dockTarget]) changes.observe(el, {attributes:true, attributeFilter:['class']});
     reduced.addEventListener('change', sync);
     document.addEventListener('visibilitychange', sync);
     return () => {
@@ -48,10 +49,12 @@ function LideraClip() {
       document.removeEventListener('visibilitychange', sync);
       video.pause();
     };
-  }, []);
-  return <div className="lidera-clip">
-    <video ref={ref} muted loop playsInline preload="none" poster="/lidera-poster.webp"
-      width="960" height="540" aria-label="Lidera Umademats" />
+  }, [name]);
+  return <div className={wide ? 'lidera-clip' : 'w-full h-full overflow-hidden pointer-events-none'}>
+    <video ref={ref} muted loop playsInline preload="none"
+      poster={wide ? '/lidera-poster.webp' : `/${name}-card.webp`}
+      className={wide ? undefined : 'w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105'}
+      width={wide ? 960 : 600} height={wide ? 540 : 600} aria-label={label} />
   </div>;
 }
 
@@ -117,12 +120,7 @@ export const ActionSection: React.FC<ActionSectionProps> = ({ onNavigate, previe
             className={`order-2 md:order-1 lg:order-1 md:col-span-1 lg:col-span-1 relative bg-[#1a1a1a] rounded-[1.5rem] md:rounded-[2rem] aspect-[2.8/1] sm:aspect-[2.6/1] md:aspect-video lg:aspect-[16/10] overflow-hidden cursor-pointer border-2 border-white/10 ${isCopa ? 'hover:border-[#ffdf00]' : 'hover:border-brand-neon'} group shadow-2xl transition-all`}
             style={{ willChange: 'transform' }}
           >
-              <img 
-                src="/games-card.webp"
-                alt="Games Umademats"
-                className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                loading="lazy"
-              />
+              <CardClip name="games" label="Games Umademats" />
           </motion.div>
 
           <motion.div
@@ -135,7 +133,7 @@ export const ActionSection: React.FC<ActionSectionProps> = ({ onNavigate, previe
             className={`order-1 md:order-3 lg:order-3 md:col-span-2 lg:col-span-1 relative bg-brand-dark rounded-[1.5rem] md:rounded-[2rem] aspect-[2.8/1] sm:aspect-[2.6/1] md:aspect-video lg:aspect-[16/10] overflow-hidden cursor-pointer border-2 border-white/10 ${isCopa ? 'hover:border-[#ffdf00]' : 'hover:border-brand-green'} group shadow-2xl transition-all`}
             style={{ willChange: 'transform' }}
           >
-              <LideraClip />
+              <CardClip name="lidera" label="Lidera Umademats" />
           </motion.div>
 
           <motion.div
@@ -147,12 +145,7 @@ export const ActionSection: React.FC<ActionSectionProps> = ({ onNavigate, previe
             className={`order-3 md:order-2 lg:order-2 md:col-span-1 lg:col-span-1 relative ${isCopa ? 'bg-[#002776]' : 'bg-brand-purple'} rounded-[1.5rem] md:rounded-[2rem] aspect-[2.8/1] sm:aspect-[2.6/1] md:aspect-[3.5/1] lg:aspect-[16/10] overflow-hidden cursor-pointer group shadow-2xl border-2 border-white/10 ${isCopa ? 'hover:border-[#ffdf00]' : 'hover:border-brand-neon'} transition-all`}
             style={{ willChange: 'transform' }}
           >
-              <img 
-                src="/jornada-card.webp"
-                alt="Plano de Leitura — Jornada Bíblica"
-                className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                loading="lazy"
-              />
+              <CardClip name="jornada" label="Plano de Leitura — Jornada Bíblica" />
           </motion.div>
 
         </div>
