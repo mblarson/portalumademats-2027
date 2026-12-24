@@ -11,53 +11,39 @@ function Wheel({x}: {x:number}) {
   </g>;
 }
 
+function Declaration() {
+  const phrase = React.useRef<HTMLParagraphElement>(null);
+  React.useEffect(() => {
+    const element = phrase.current!;
+    let observer: IntersectionObserver;
+    const observe = () => {
+      observer?.disconnect();
+      observer = new IntersectionObserver(([entry]) => {
+        element.classList.toggle('entered', entry.isIntersecting || entry.boundingClientRect.bottom < 0);
+      }, {rootMargin: '0px 0px -' + Math.round(window.innerHeight * .2) + 'px 0px'});
+      observer.observe(element);
+    };
+    observe();
+    window.addEventListener('resize', observe);
+    return () => {
+      window.removeEventListener('resize', observe);
+      observer.disconnect();
+    };
+  }, []);
+  return <p className="declaration" ref={phrase} aria-label="Aqui Jesus reina">
+    <span aria-hidden="true"><span>Aqui</span> <span>Jesus</span> <span>Reina</span></span>
+  </p>;
+}
+
 export function SkateReveal() {
   const scene = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = scene.current!;
-    const section = el.closest('section')!;
-    const grid = el.previousElementSibling as HTMLElement;
-    const track = section.parentElement!;
-    let frame = 0, visible = false, start = 0, end = 0, distance = 1;
-    const update = () => {
-      frame = 0;
-      const y = window.scrollY;
-      el.classList.toggle('rolling', y >= start && y < end);
-      el.classList.toggle('entered', y >= start + distance);
-    };
-    const measure = () => {
-      const height = window.innerHeight;
-      const pinned = track.classList.contains('pinned-actions');
-      const origin = track.getBoundingClientRect().top + scrollY;
-      const bottom = el.getBoundingClientRect().bottom - section.getBoundingClientRect().top;
-      const hold = pinned ? track.offsetHeight - section.offsetHeight : 0;
-      // Short screens may need to leave the pin before the wheels are visible.
-      const clearance = bottom - height * .97;
-      start = origin + (pinned ? (clearance > 0 ? hold + clearance : height * .534) : clearance);
-      distance = Math.min(165, height * .17);
-      end = origin + hold + bottom;
-      update();
-    };
-    const schedule = () => {
-      if (visible && !frame) frame = requestAnimationFrame(update);
-    };
+    const element = scene.current!;
     const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      if (visible) measure();
-      else el.classList.remove('rolling');
-    }, {rootMargin:'120px'});
-    observer.observe(section);
-    const resize = new ResizeObserver(measure);
-    [section,grid,track].forEach(node => resize.observe(node));
-    window.addEventListener('scroll',schedule,{passive:true});
-    window.addEventListener('resize',measure);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      resize.disconnect();
-      window.removeEventListener('scroll',schedule);
-      window.removeEventListener('resize',measure);
-    };
+      element.classList.toggle('in-view', entry.isIntersecting);
+    }, {threshold: 1});
+    observer.observe(element.querySelector('.skate-lane')!);
+    return () => observer.disconnect();
   }, []);
   return <div ref={scene} className="skate-scene">
     <div className="skate-lane" aria-hidden="true">
@@ -72,8 +58,6 @@ export function SkateReveal() {
         </svg>
       </div>
     </div>
-    <p className="declaration" aria-label="Aqui Jesus reina">
-      <span aria-hidden="true"><span>Aqui</span> <span>Jesus</span> <span>Reina</span></span>
-    </p>
+    <Declaration />
   </div>;
 }

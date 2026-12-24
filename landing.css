@@ -120,7 +120,7 @@
  .cover .nav-away button:focus-visible>div{transform:none}
  .cover.intro-ended .slide-copy,.cover.intro-ended .mobile-tag{pointer-events:none}
  .action-track.pinned-actions{position:relative;margin-top:-100dvh;padding-bottom:0;height:auto;background:var(--paper)}
- .action-track.pinned-actions::after{content:"";display:block;height:105dvh}
+ .action-track.pinned-actions::after{content:"";display:block;height:165dvh}
  .pinned-actions #action-section{position:sticky;top:0}
  #action-section.video-dock .grid>div:not(#lidera-card){
    animation:none;translate:calc((1 - var(--cards-in)) * var(--from)) 0;
@@ -377,27 +377,29 @@
 }
 .declaration{
   perspective:1000px;contain:layout;text-align:center;color:var(--lime);
-  margin:clamp(36px,5vw,82px) auto 0;font:400 min(9.1vw,128px)/1 Bowlby,sans-serif;
+  margin:var(--lane) auto 0;font:400 min(9.1vw,128px)/1 Bowlby,sans-serif;
   letter-spacing:-.055em;text-transform:uppercase;
 }
 .declaration>span{display:block;transform-origin:50% 50% -150px}
 @media(max-width:767px){
  #action-section .forest-grain{min-height:100dvh}
- .declaration{font-size:min(12.6vw,74px);margin:clamp(26px,5svh,52px) auto 0;line-height:.94}
+ .declaration{font-size:min(12.6vw,74px);line-height:.94}
  .declaration>span>span:last-child{display:block}
 }
 @media(prefers-reduced-motion:no-preference){
  .forest-grain.is-visible::before{animation:grain-step .625s steps(1) infinite}
  .declaration>span{transform:rotateY(-50deg) rotateX(-20deg)}
  .declaration>span>span{opacity:0}
- #action-section:is(:not(.video-dock),:has(.show-artwork)) .skate-scene.entered .declaration>span{
+ #action-section:is(:not(.video-dock),:has(.show-artwork)) .declaration.entered>span{
    transform:rotateY(0deg) rotateX(0deg);
    transition:transform 1.5s cubic-bezier(.165,.84,.44,1);
    transition-timing-function:linear(0,.1855,.3439,.478,.5904,.6836,.7599,.8215,.8704,.9085,.9375,.959,.9744,.985,.9919,.9961,.9984,.9995,.9999,1,1)
  }
- #action-section:is(:not(.video-dock),:has(.show-artwork)) .skate-scene.entered .declaration>span>span{
+ #action-section:is(:not(.video-dock),:has(.show-artwork)) .declaration.entered>span>span{
    opacity:1;transition:opacity 10ms linear
  }
+ #action-section .declaration.entered>span>span:nth-child(2){transition-delay:70ms}
+ #action-section .declaration.entered>span>span:nth-child(3){transition-delay:140ms}
 }
 
 /* Rove's bottom-left safe area, with the portal's original display face. */
@@ -425,9 +427,11 @@
  .cover .hero-secondary-title+div,.cover .mobile-tag{height:42px;margin-top:clamp(20px,5svh,44px);font-size:18px}
  .cover .hero-secondary-title+div svg{width:20px}
 }
-.skate-scene{position:relative;pointer-events:none;isolation:isolate}
-.skate-lane{position:absolute;left:50%;translate:-50% 0;top:0;width:100vw;height:100%;overflow:clip;opacity:0;transition:opacity .32s}
-.skate-run{position:absolute;left:0;top:58%;translate:0 -50%;width:clamp(114px,29vw,224px);transform:translateX(-110%)}
+/* The board occupies the existing margin without changing the pin or text trigger. */
+.skate-scene{--lane:clamp(36px,5vw,82px);display:flow-root;position:relative;pointer-events:none}
+@media(max-width:767px){.skate-scene{--lane:clamp(26px,5svh,52px)}}
+.skate-lane{position:absolute;left:50%;translate:-50% 0;top:0;width:100vw;height:var(--lane);overflow:clip;opacity:0;transition:opacity .32s}
+.skate-run{position:absolute;left:0;top:58%;translate:0 -50%;width:calc(2.15 * var(--lane));transform:translateX(-110%)}
 .skate-run svg{width:100%;display:block;overflow:visible;transform-origin:50% 85%}
 .skate-run::before{content:"";position:absolute;bottom:-3%;left:8%;width:84%;height:11%;background:radial-gradient(ellipse,#0009,transparent 70%)}
 .skate-wheel{transform-box:fill-box;transform-origin:center}
@@ -441,15 +445,11 @@
 }
 @keyframes spin-wheel{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:no-preference){
- .skate-scene.rolling:not(.entered) .skate-lane{opacity:1;transition-duration:.12s}
- .rolling .skate-run{animation:ride-across 3.2s cubic-bezier(.27,.32,.64,.76) both}
- .rolling .skate-run svg{animation:ride-hop 3.2s linear both}
- .rolling .skate-wheel{animation:spin-wheel .17s linear 19}
- .skate-scene.entered .skate-wheel{animation-play-state:paused}
- .skate-scene .declaration{opacity:0;transition:opacity .22s}
- .skate-scene.entered .declaration{opacity:1;transition-delay:.12s}
- .skate-scene.entered .declaration>span{transition-delay:.12s!important}
- #action-section .skate-scene.entered .declaration>span>span:first-child{transition-delay:.12s}
- #action-section .skate-scene.entered .declaration>span>span:nth-child(2){transition-delay:.19s}
- #action-section .skate-scene.entered .declaration>span>span:nth-child(3){transition-delay:.26s}
+ #action-section:is(:not(.video-dock),:has(.show-artwork)) .skate-scene.in-view{
+   --ride-name:ride-across;--jump-name:ride-hop;--wheel-name:spin-wheel;
+ }
+ .skate-lane{opacity:1}
+ .skate-run{animation:var(--ride-name,none) 3.2s cubic-bezier(.27,.32,.64,.76) both}
+ .skate-run svg{animation:var(--jump-name,none) 3.2s linear both}
+ .skate-wheel{animation:var(--wheel-name,none) .17s linear 19}
 }
