@@ -4,7 +4,7 @@
 @font-face{font-family:ThunderAnton;src:url('/fonts/Anton-Regular.woff2') format('woff2');font-display:swap}
 
 .landing,.portal-menu,#global-loading-screen{
-  --ink:#020617;--forest:#102b1b;--lime:#c6ff00;--paper:#f8fafc;--cyan:#22d3ee;--violet:#a78bfa;
+  --ink:#020617;--forest:#071b10;--lime:#c6ff00;--paper:#f8fafc;--cyan:#22d3ee;--violet:#a78bfa;
   --edge:clamp(14px,2.5vw,60px);
   --cut:polygon(0 0,100% 0,100% 100%,97% 60%,92% 100%,88% 25%,83% 85%,77% 22%,72% 94%,67% 48%,61% 90%,56% 30%,51% 93%,46% 55%,41% 97%,37% 23%,29% 100%,24% 36%,20% 91%,15% 51%,10% 100%,6% 32%,0 98%);
   background:var(--ink);color:var(--paper);font-family:Satoshi,sans-serif
@@ -170,7 +170,7 @@
  #action-section h2{filter:none}
  #action-section .grid>div:active{scale:.98}
  .action-label{position:absolute;bottom:8px;left:8px;display:block;padding:5px 12px;border:1px solid var(--lime);border-radius:30px;background:var(--forest);color:var(--lime);font:700 clamp(9px,2.45vw,12px)/1 Satoshi,sans-serif;text-transform:uppercase;pointer-events:none}
- .landing .market{background:var(--forest);padding-top:clamp(26px,4svh,44px)}
+ .landing .market{background:var(--forest)}
  .shop-track{position:relative;height:calc(100svh + var(--slides) * 52svh);min-height:100dvh}
  .shop-stage{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow:clip;gap:4svh;padding:calc(58px + env(safe-area-inset-top)) 0 4svh}
  .shop-deck{position:relative;height:min(52svh,119vw);aspect-ratio:9/16;flex:none}
@@ -345,8 +345,7 @@
 @media(max-width:767px){
  .landing .action-track,.landing .market,.landing #action-section{
   background-color:var(--forest)!important;
-  background-image:radial-gradient(circle,#c6ff0024 .85px,transparent 1px)!important;
-  background-size:18px 18px!important
+  background-image:none!important
  }
  .action-track{view-timeline-name:--choices}
  .shop-track{view-timeline-name:--products}
@@ -376,4 +375,40 @@
   #action-section::after,.shop-stage::before{animation-name:print-shift}
   .shop-stage::before,.shop-stage::after{animation-timeline:--products}
  }
+}
+
+/* A single repeated texture moves in discrete steps behind each visible panel. */
+.market section{position:relative}
+.forest-grain{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:.075}
+.forest-grain::before{content:"";position:absolute;inset:-36px;background:url('/grain.png') repeat}
+@keyframes grain-step{
+  0%{transform:translate(-17px,22px)}20%{transform:translate(30px,-14px)}
+  40%{transform:translate(-8px,-29px)}60%{transform:translate(13px,9px)}
+  80%{transform:translate(-32px,4px)}
+}
+.declaration{
+  perspective:1000px;contain:layout;text-align:center;color:var(--lime);
+  margin:clamp(36px,5vw,82px) auto 0;font:400 min(9.1vw,128px)/1 Bowlby,sans-serif;
+  letter-spacing:-.055em;text-transform:uppercase;
+}
+.declaration>span{display:block;transform-origin:50% 50% -150px}
+@media(max-width:767px){
+ #action-section .forest-grain{min-height:100dvh}
+ .declaration{font-size:min(12.6vw,74px);margin:clamp(26px,5svh,52px) auto 0;line-height:.94}
+ .declaration>span>span:last-child{display:block}
+}
+@media(prefers-reduced-motion:no-preference){
+ .forest-grain.is-visible::before{animation:grain-step .625s steps(1) infinite}
+ .declaration>span{transform:rotateY(-50deg) rotateX(-20deg)}
+ .declaration>span>span{opacity:0}
+ #action-section:is(:not(.video-dock),:has(.show-artwork)) .declaration.entered>span{
+   transform:rotateY(0deg) rotateX(0deg);
+   transition:transform 1.5s cubic-bezier(.165,.84,.44,1);
+   transition-timing-function:linear(0,.1855,.3439,.478,.5904,.6836,.7599,.8215,.8704,.9085,.9375,.959,.9744,.985,.9919,.9961,.9984,.9995,.9999,1,1)
+ }
+ #action-section:is(:not(.video-dock),:has(.show-artwork)) .declaration.entered>span>span{
+   opacity:1;transition:opacity 10ms linear
+ }
+ #action-section .declaration.entered>span>span:nth-child(2){transition-delay:70ms}
+ #action-section .declaration.entered>span>span:nth-child(3){transition-delay:140ms}
 }

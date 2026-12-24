@@ -1,3 +1,4 @@
+import { Grain } from './Grain';
 
 import React from 'react';
 import { motion } from 'framer-motion';
@@ -74,6 +75,7 @@ function ProductStack() {
   }, []);
   return <div ref={track} className="shop-track" style={{"--slides":PRODUCTS.length} as React.CSSProperties}>
     <div className="shop-stage">
+      <Grain />
       <ShopWave />
       <div className="shop-deck">
         {PRODUCTS.map(product => <figure key={product.id} className={product.wide ? "wide-product" : undefined}>
@@ -97,6 +99,7 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
 
   return (
     <section>
+      <Grain />
       <ShopWave />
       <div className="shop-loop">
         <motion.div className="shop-belt"

@@ -1,3 +1,4 @@
+import { Grain } from './Grain';
 
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -10,6 +11,30 @@ interface ActionSectionProps {
   onNavigate: (page: PageType) => void;
   previewConfig?: SiteConfig;
   theme?: 'default' | 'copa';
+}
+
+function Declaration() {
+  const phrase = React.useRef<HTMLParagraphElement>(null);
+  React.useEffect(() => {
+    const element = phrase.current!;
+    let observer: IntersectionObserver;
+    const observe = () => {
+      observer?.disconnect();
+      observer = new IntersectionObserver(([entry]) => {
+        element.classList.toggle('entered', entry.isIntersecting || entry.boundingClientRect.bottom < 0);
+      }, {rootMargin: '0px 0px -' + Math.round(window.innerHeight * .2) + 'px 0px'});
+      observer.observe(element);
+    };
+    observe();
+    window.addEventListener('resize', observe);
+    return () => {
+      window.removeEventListener('resize', observe);
+      observer.disconnect();
+    };
+  }, []);
+  return <p className="declaration" ref={phrase} aria-label="Aqui Jesus reina">
+    <span aria-hidden="true"><span>Aqui</span> <span>Jesus</span> <span>Reina</span></span>
+  </p>;
 }
 
 export const ActionSection: React.FC<ActionSectionProps> = ({ onNavigate, previewConfig, theme = 'default' }) => {
@@ -44,6 +69,7 @@ export const ActionSection: React.FC<ActionSectionProps> = ({ onNavigate, previe
       }}
     >
       
+      <Grain />
       <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
         {/* Subtle halftone overlay to add texture to the checkerboard without using images */}
         <div 
@@ -126,6 +152,7 @@ export const ActionSection: React.FC<ActionSectionProps> = ({ onNavigate, previe
           </motion.div>
 
         </div>
+        <Declaration />
       </div>
 
       {/* MODAL DE BLOQUEIO DE ACESSO */}
