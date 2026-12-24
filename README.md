@@ -25,3 +25,22 @@ O acesso Google usa o perfil do Supabase. A opção Login UMADEMATS exige uma se
 ### Retorno do Google no Lidera
 
 Em Supabase → Authentication → URL Configuration → Redirect URLs, autorize a rota exata de cada domínio de produção, incluindo `https://testenovaumademats.vercel.app/lideraumademats`. O portal solicita a origem atual seguida de `/lideraumademats`. Se a URL não estiver autorizada, o Supabase pode redirecionar para o Site URL padrão, inclusive localhost. Preserve os demais retornos do projeto compartilhado. O fluxo PKCE exige concluir o acesso no mesmo navegador. Para validar, abra a rota em uma janela privada, entre com o Google e verifique o cadastro ou a biblioteca e a remoção do código da barra de endereço.
+
+## Games Umademats
+
+O card acessa `/games`, que o Next.js serve a partir de `public/games/index.html`.
+O código de RunnerMats e FlappyMats veio de [Jogo-Mascote](https://github.com/mblarson/Jogo-Mascote/tree/288c6c615b6c573cf814e6c3bcad166764f64ec0).
+A manutenção é feita diretamente neste projeto, sem submódulo ou segundo deploy.
+Use os mesmos comandos do portal (`npm run dev` ou `npm run build` e `npm start`).
+
+- `public/games/game.js` contém a lógica dos dois modos e o acesso ao ranking.
+- `index.html` e `game.css` nessa pasta controlam as telas e os estilos.
+- `manifest.json` e `sw.js` mantêm a instalação e o cache restritos ao jogo.
+  Ao adicionar recursos offline, atualize a lista de arquivos e a versão do cache.
+- Os rankings começaram vazios no Supabase do Portal Umademats. A migração em
+  `supabase/migrations` define a tabela privada `umademats_games.scores` e as
+  funções `games_top10` e `games_submit`. Os modos `runner` e `flappy` têm
+  classificações separadas. O jogo mostra os três melhores e envia resultados
+  que podem entrar no top 10. O servidor valida os campos e a nota de corte,
+  mas a pontuação é calculada no navegador.
+- Sem conexão, o recorde é local e as partidas offline não são sincronizadas.

@@ -114,13 +114,14 @@ export const ActionSection: React.FC<ActionSectionProps> = ({ onNavigate, previe
           <motion.div
             onMouseEnter={() => setHoveredCard('games')}
             onMouseLeave={() => setHoveredCard(null)}
-            onClick={() => window.open('https://www.umadegames.com.br', '_blank', 'noopener,noreferrer')}
             whileHover={{ scale: 1.02, zIndex: 10 }}
             whileTap={{ scale: 0.98 }}
             className={`order-2 md:order-1 lg:order-1 md:col-span-1 lg:col-span-1 relative bg-[#1a1a1a] rounded-[1.5rem] md:rounded-[2rem] aspect-[2.8/1] sm:aspect-[2.6/1] md:aspect-video lg:aspect-[16/10] overflow-hidden cursor-pointer border-2 border-white/10 ${isCopa ? 'hover:border-[#ffdf00]' : 'hover:border-brand-neon'} group shadow-2xl transition-all`}
             style={{ willChange: 'transform' }}
           >
-              <CardClip name="games" label="Games Umademats" />
+              <a href="/games" aria-label="Games Umademats" className="block w-full h-full">
+                <CardClip name="games" label="Games Umademats" />
+              </a>
           </motion.div>
 
           <motion.div

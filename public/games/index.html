@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <base href="/games/">
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-HBD4Z5D5SS"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-HBD4Z5D5SS');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+
+    <meta property="og:site_name" content="UmadeGAMES">
+    <meta property="og:title" content="UMADEMATS GAME">
+    <meta property="og:description" content="Jogue agora RunnerMats e FlappyMats! Divirta-se com o Penteca.">
+    <meta property="og:url" content="/games">
+    <meta property="og:type" content="website">
+
+    <meta property="og:image" content="/games/iconewpp.png?v=final">
+    <meta property="og:image:secure_url" content="/games/iconewpp.png?v=final">
+    <meta property="og:image:type" content="image/png">
+
+    <meta property="og:image:width" content="600">
+    <meta property="og:image:height" content="600">
+    <meta property="og:image:alt" content="Mascote Penteca">
+
+    <meta itemprop="image" content="/games/iconewpp.png?v=final">
+    <link rel="image_src" href="/games/iconewpp.png?v=final">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="/games/iconewpp.png?v=final">
+
+    <title>UMADEMATS GAME</title>
+
+    <link rel="manifest" href="./manifest.json">
+
+    <link rel="icon" type="image/png" sizes="32x32" href="./iconejogo.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="./iconejogo.png">
+    <link rel="apple-touch-icon" href="./iconejogo.png">
+
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="UmadeGAMES">
+    <meta name="theme-color" content="#87CEEB">
+
+    <link rel="stylesheet" href="./game.css">
+</head>
+<body>
+
+    <div id="mobile-loader-overlay" class="active">
+        <div class="fullscreen-shine"></div>
+        <div class="loader-container">
+            <img src="image.PNG" alt="Carregando" class="logo-img">
+        </div>
+    </div>
+
+    <audio id="bgMusic" loop>
+        <source src="./musica.mp3" type="audio/mpeg">
+        Seu navegador não suporta áudio.
+    </audio>
+
+
+
+    <div id="main-layout-wrapper" style="display: flex;
+    flex-direction: column; align-items: center; width: 100%;">
+        <div id="gameContainer">
+            <canvas id="gameCanvas"></canvas>
+
+            <div id="gameInfo">
+                <div>Pontos: <span id="score">0</span></div>
+                <div>Recorde: <span id="highScore">0</span></div>
+
+                <div>Nível: <span id="level">1</span></div>
+            </div>
+
+            <div id="debugInfo"></div>
+            <div id="gameMessage"></div>
+
+            <div id="nameModal" class="custom-modal">
+                <div class="modal-content">
+
+                    <h2 style="color: #FFA500;
+                    margin-bottom: 10px;">QUEM VAI JOGAR?</h2>
+                    <p>Digite seu nome para entrar no Ranking:</p>
+                    <input type="text" id="playerNameInput" placeholder="Seu Nome" maxlength="12" autocomplete="off">
+                    <button id="confirmNameBtn" class="neo-pop-tilted-button"><span>CONFIRMAR</span></button>
+                </div>
+
+             </div>
+
+            <div id="newGameOverModal" class="custom-modal">
+                <div class="modal-content">
+                    <h2 style="color: #FF4500;
+                    margin-bottom: -25px; border-bottom: -1px solid #444; padding-bottom: 10px;">FIM DE JOGO</h2>
+
+                    <div class="game-over-layout">
+                        <div class="result-column">
+
+                            <div id="finalPlayerName" class="player-name-display">JOGADOR</div>
+                            <div class="score-display-big" id="finalScoreDisplay">0</div>
+                            <div style="font-size: 14px;
+                            color: #AAA; margin-top: 5px;">PONTOS</div>
+
+                            <div id="playerRankDisplay" style="display: none;
+                            margin-top: 10px; color: #FFD700; font-weight: bold; font-size: 0.75em; white-space: nowrap; text-shadow: 0 0 10px rgba(255, 215, 0, 0.7); background: rgba(0,0,0,0.5);
+                            padding: 5px 10px; border-radius: 5px;"></div>
+
+                            <button id="modalRestartBtn" class="neo-pop-tilted-button" style="margin-top: 20px;">
+                                <span>JOGAR NOVAMENTE</span>
+
+                            </button>
+                        </div>
+
+                        <div class="ranking-column">
+
+                            <div class="ranking-title">🏆 TOP 3 RANKING</div>
+                            <ul id="rankingList" class="ranking-list">
+                                <li style="color: #888;
+                                font-style: italic;">Carregando...</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+
+                        POSTE SUA PONTUAÇÃO NO INSTAGRAM E MARQUE A <span class="instagram-tag">@UMADEMATS</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="returnConfirmationModal" class="custom-modal">
+                <div class="modal-content">
+                    <h2 style="color: #FFA500;
+                    margin-bottom: 15px;">TEM CERTEZA?</h2>
+                    <p>Deseja realmente retornar ao menu principal?</p>
+                    <div style="display: flex;
+                    gap: 20px; justify-content: center; margin-top: 20px;">
+                         <button id="confirmReturnBtn" class="neo-pop-tilted-button"><span>SIM</span></button>
+                         <button id="cancelReturnBtn" class="neo-pop-tilted-button" style="background-color: #888;"><span>NÃO</span></button>
+                    </div>
+                </div>
+
+             </div>
+
+            <div id="introScreen">
+                <div id="introWrapper">
+                    <a id="portalLink" href="/">← Portal</a>
+                    <button id="pwa-install-btn" hidden>Instalar jogo</button>
+
+                    <!-- ZONAS DE CLIQUE INVISÍVEIS PARA AS PLACAS DO FUNDO -->
+                    <!-- PLACA ESQUERDA: Abre RunnerMats -->
+                    <div id="introClickZoneLeft" style="position: absolute; top: 0; left: 0; width: 50%; height: 100%; z-index: 1; cursor: pointer;"></div>
+
+                    <!-- PLACA DIREITA: Abre FlappyMats -->
+                    <div id="introClickZoneRight" style="position: absolute; top: 0; right: 0; width: 50%; height: 100%; z-index: 1; cursor: pointer;"></div>
+
+                    <div id="introContent">
+                        <div class="volume-warning">
+
+                             <span>🔊</span> AUMENTE O SOM PARA JOGAR
+                        </div>
+
+                        <div class="intro-btn-group">
+                            <!-- BOTÃO ESQUERDO: RUNNERMATS -->
+                            <button id="introStartBtn" class="neo-pop-tilted-button">
+                                <span>RUNNERMATS</span>
+                            </button>
+
+                            <!-- BOTÃO DIREITO: FLAPPYMATS -->
+                            <button id="introFlappyBtn" class="neo-pop-tilted-button btn-flappy">
+                                <span>FLAPPYMATS</span>
+                            </button>
+                        </div>
+                    </div>
+
+                 </div>
+            </div>
+
+            <div id="startScreen">
+                <img id="gameLogo" src="./mascoteuma.png" alt="Logo do Jogo"
+                    onerror="this.onerror=null;
+                    this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'50\' r=\'45\' fill=\'#FFA500\'/><text x=\'50\' y=\'65\' font-size=\'16\' text-anchor=\'middle\' fill=\'white\'>PENTECA</text></svg>'; this.style.width='100px';
+                    this.style.height='100px';">
+                <h1>AS AVENTURAS DE PENTECA</h1>
+                <p>Toque na tela para fazer o Penteca pular e desviar das pedras brilhantes!</p>
+                <p>O jogo fica mais difícil conforme sua pontuação aumenta.</p>
+                <button id="startBtn" class="neo-pop-tilted-button"><span>Iniciar Jogo</span></button>
+
+                <!-- CORREÇÃO 2: NOVO BOTÃO DE RETORNAR NA DESCRIÇÃO DO RUNNER -->
+                <button id="btnReturnToMenuRunner" class="neo-pop-tilted-button btn-return-menu">
+                    <span>RETORNAR MENU PRINCIPAL</span>
+                </button>
+             </div>
+
+            <div id="startScreenFlappy">
+                <img id="flappyLogo" src="./mascoteaviao.png" alt="Mascote Aviao"
+                     style="height: auto; margin-bottom: 10px;">
+                <h1 style="color: #00FFFF;">FLAPPYMATS</h1>
+                <p>O jogador controla o mascote que deve voar através de canos verdes empilhados sem tocá-los.</p>
+                <p>A mecânica é básica: tocar na tela faz o mascote levantar voo para se manter no ar, enquanto a gravidade o puxa para baixo.</p>
+
+                 <button id="startBtnFlappy" class="neo-pop-tilted-button btn-flappy"><span>INICIAR JOGO</span></button>
+
+                <!-- CORREÇÃO 2: NOVO BOTÃO DE RETORNAR NA DESCRIÇÃO DO FLAPPY -->
+                 <button id="btnReturnToMenuFlappy" class="neo-pop-tilted-button btn-return-menu">
+                    <span>RETORNAR MENU PRINCIPAL</span>
+                </button>
+            </div>
+
+            <div id="countdownScreen">
+                <div id="countdown">3</div>
+                <div id="countdownMessage">
+
+                     <p>Atenção: Toque apenas dentro da área iluminada do jogo!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- CORREÇÃO 1: Adicionado display: none para nascer invisível -->
+        <button id="returnMenuBtn" class="neo-pop-tilted-button" style="margin-top: 25px;
+        z-index: 5; width: auto; min-width: 200px; display: none;">
+            <span>RETORNAR AO MENU PRINCIPAL</span>
+        </button>
+    </div>
+
+    <script defer src="./game.js"></script>
+</body>
+</html>

@@ -1,0 +1,701 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background-image: url('./backgournd.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    font-family: 'Arial', sans-serif;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100dvh;
+    background-color: #87CEEB;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+/* ========================================= */
+/* CSS DO LOADER MOBILE (GOLD LUXO)     */
+/* ========================================= */
+
+#mobile-loader-overlay {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    #mobile-loader-overlay {
+        display: flex;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: #000000;
+        z-index: 99999;
+        justify-content: center;
+        align-items: center;
+        flex-direction: column;
+        transition: opacity 1s ease-out;
+        /* CORREÇÃO: Permite clicar através dele enquanto fade out acontece */
+        pointer-events: none;
+    }
+
+    /* Reativa pointer events apenas para o loader enquanto visível */
+    #mobile-loader-overlay.active {
+        pointer-events: auto;
+    }
+
+    .loader-container {
+        position: relative;
+        width: 85%;
+        max-width: 450px;
+        height: auto;
+        z-index: 100001;
+        perspective: 1000px;
+    }
+
+    .logo-img {
+        width: 100%;
+        height: auto;
+        display: block;
+        opacity: 0;
+        /* NOVA ANIMAÇÃO: Luxury Fade In */
+        /* Mais lenta e suave (6s) */
+        animation: luxuryFadeIn 6s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+    }
+
+    .fullscreen-shine {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 100002;
+        pointer-events: none;
+        overflow: hidden;
+    }
+
+    /* Efeito de brilho sutil passando */
+    .fullscreen-shine::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -150%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(
+            to right,
+            rgba(255, 255, 255, 0) 0%,
+            rgba(255, 215, 0, 0.05) 40%,
+            rgba(255, 255, 255, 0.2) 50%,
+            rgba(255, 215, 0, 0.05) 60%,
+            rgba(255, 255, 255, 0) 100%
+        );
+        transform: skewX(-25deg);
+        animation: shineLuxury 4s ease-in-out infinite;
+    }
+}
+
+/* --- NOVOS KEYFRAMES: LUXURY FADE IN --- */
+@keyframes luxuryFadeIn {
+    0% {
+        opacity: 0;
+        transform: scale(0.92); /* Começa levemente menor */
+        filter: blur(8px) brightness(0.5); /* Desfocado e escuro */
+    }
+    30% {
+        opacity: 1;
+        transform: scale(1);
+        filter: blur(0px) brightness(1) drop-shadow(0 0 10px rgba(255, 215, 0, 0.3)); /* Foco nítido */
+    }
+    80% {
+        /* Fase de "Exibição": Respira levemente e aumenta o brilho dourado */
+        opacity: 1;
+        transform: scale(1.02);
+        filter: blur(0px) brightness(1.1) drop-shadow(0 0 25px rgba(255, 215, 0, 0.6));
+    }
+    100% {
+        /* Saída Elegante: Fade out suave enquanto cresce um pouco mais */
+        opacity: 0;
+        transform: scale(1.05);
+        filter: blur(4px) brightness(1.2);
+    }
+}
+
+@keyframes shineLuxury {
+    0% { left: -150%; opacity: 0; }
+    40% { opacity: 1; }
+    100% { left: 250%; opacity: 0; }
+}
+
+/* ========================================= */
+/* FIM DO CSS DO LOADER             */
+/* ========================================= */
+
+#gameContainer {
+    position: relative;
+    width: 100%;
+    max-width: 800px;
+    height: 100dvh;
+    max-height: 500px;
+    background: rgba(135, 206, 235, 0.7);
+    overflow: hidden;
+    border: 3px solid #FF0000;
+    border-radius: 10px;
+    box-shadow:
+        0 0 20px rgba(255, 0, 0, 0.5),
+        0 0 40px rgba(255, 0, 0, 0.3),
+        inset 0 0 20px rgba(255, 0, 0, 0.2);
+    animation: pulseBorder 2s infinite alternate;
+
+    /* CORREÇÃO: O bloqueio de touch fica APENAS aqui, onde é necessário para o jogo */
+    touch-action: none;
+}
+
+@keyframes pulseBorder {
+    from { box-shadow: 0 0 20px rgba(255, 0, 0, 0.5), 0 0 40px rgba(255, 0, 0, 0.3), inset 0 0 20px rgba(255, 0, 0, 0.2); }
+    to { box-shadow: 0 0 30px rgba(255, 0, 0, 0.8), 0 0 60px rgba(255, 0, 0, 0.5), inset 0 0 30px rgba(255, 0, 0, 0.3); }
+}
+
+#gameCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: transparent;
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: crisp-edges;
+}
+
+#gameInfo {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    color: white;
+    font-size: 16px;
+    text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.7);
+    z-index: 10;
+}
+
+#gameInfo div {
+    background: rgba(0, 0, 0, 0.5);
+    padding: 5px 10px;
+    border-radius: 5px;
+    margin-bottom: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
+    display: inline-block;
+}
+
+#gameInfo span {
+    font-weight: bold;
+    color: #FFD700;
+}
+
+#debugInfo {
+    display: none;
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    color: lime;
+    font-family: monospace;
+    font-size: 10px;
+    background: rgba(0,0,0,0.8);
+    padding: 5px;
+    z-index: 10;
+}
+
+#gameMessage {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0, 0, 0, 0.8);
+    color: white;
+    padding: 20px 40px;
+    border-radius: 10px;
+    font-size: 24px;
+    text-align: center;
+    display: none;
+    z-index: 20;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.7);
+    white-space: nowrap;
+}
+
+/* --- ESTILOS DOS MODAIS --- */
+.custom-modal {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 200;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+}
+
+.modal-content {
+    background: #1a1a1a;
+    border: 3px solid #FFA500;
+    border-radius: 15px;
+    padding: 20px;
+    width: 85%;
+    max-width: 500px;
+    color: white;
+    text-align: center;
+    box-shadow: 0 0 25px rgba(255, 165, 0, 0.4);
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+#playerNameInput {
+    padding: 12px;
+    font-size: 18px;
+    border-radius: 8px;
+    border: 2px solid #555;
+    background: #333;
+    color: white;
+    width: 80%;
+    align-self: center;
+    outline: none;
+    text-align: center;
+}
+#playerNameInput:focus {
+    border-color: #FFA500;
+}
+
+.game-over-layout {
+    display: flex;
+    flex-direction: row;
+    gap: 15px;
+    margin-bottom: 10px;
+    justify-content: space-between;
+    align-items: flex-start;
+    text-align: left;
+}
+
+.result-column {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    border-right: 1px solid #444;
+    padding-right: 10px;
+}
+
+.ranking-column {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.ranking-title {
+    font-size: 14px;
+    color: #FFD700;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    text-align: center;
+    border-bottom: 1px solid #444;
+    padding-bottom: 5px;
+}
+
+.ranking-list {
+    list-style: none;
+    padding: 0;
+    font-size: 13px;
+    max-height: 120px;
+    overflow-y: hidden;
+}
+
+.ranking-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 0;
+    border-bottom: 1px solid #333;
+}
+.ranking-item:nth-child(1) { color: #FFD700; font-weight: bold; font-size: 1.1em; }
+.ranking-item:nth-child(2) { color: #C0C0C0; }
+.ranking-item:nth-child(3) { color: #CD7F32; }
+
+.current-player-rank {
+    background: rgba(255, 215, 0, 0.15);
+    border: 1px solid #FFD700;
+    border-radius: 4px;
+    padding: 2px 5px !important;
+    margin: 2px 0;
+}
+
+.score-display-big {
+    font-size: 28px;
+    font-weight: bold;
+    color: #FFA500;
+}
+.player-name-display {
+    font-size: 18px;
+    color: #FFF;
+    margin-bottom: 5px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.modal-footer {
+    margin-top: 5px;
+    font-size: 11px;
+    color: #888;
+    border-top: 1px solid #333;
+    padding-top: 10px;
+}
+.instagram-tag {
+    color: #FFD700;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.volume-warning {
+    color: #FFD700;
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 20px;
+    animation: pulseVolume 1.5s infinite;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: rgba(0,0,0,0.5);
+    padding: 8px 15px;
+    border-radius: 20px;
+    border: 1px solid #FFD700;
+
+    position: absolute;
+    top: 20px;
+}
+
+@keyframes pulseVolume {
+    0% { transform: scale(1); opacity: 0.8; }
+    50% { transform: scale(1.05); opacity: 1; text-shadow: 0 0 10px #FFD700; }
+    100% { transform: scale(1); opacity: 0.8; }
+}
+
+/* ESTILOS DE TELA DE INTRODUÇÃO */
+#introScreen {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    width: 100vw; height: 100dvh;
+    background: rgba(0, 0, 0, 0.9);
+    display: flex;
+    flex-direction: column; justify-content: center; align-items: center;
+    z-index: 50; color: white; text-align: center; padding: 0; overflow: hidden;
+}
+
+#introWrapper {
+    width: 100%;
+    height: 100%; position: relative;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+}
+
+#introWrapper::before {
+    content: "";
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background-image: url('./selecaojogo.JPG');
+    background-size: cover; background-position: center; background-repeat: no-repeat;
+    opacity: 0.85;
+    z-index: 0;
+}
+
+#introWrapper::after {
+    content: "";
+    position: absolute; top: 0; left: 60%; width: 35%; height: 100%;
+    background: linear-gradient(to right, rgba(255, 255, 255, 0.8) 5px, rgba(255, 255, 255, 0) 5px, rgba(255, 255, 255, 0) 10px, rgba(255, 255, 255, 0.8) 2px);
+    animation: shimmer 5.5s infinite linear; z-index: 1;
+}
+
+/* CORREÇÃO 1: CLASSE PARA FORÇAR O RESET DA ANIMAÇÃO */
+/* Quando essa classe é adicionada, remove a animação. Ao remover a classe, a animação reinicia. */
+#introWrapper.anim-reset::after,
+#introWrapper.anim-reset .neo-pop-tilted-button::before,
+#introWrapper.anim-reset .neo-pop-tilted-button span::before {
+    animation: none !important;
+}
+
+#introContent {
+    position: relative;
+    z-index: 2; display: flex; flex-direction: column; justify-content: flex-end;
+    align-items: center; width: 100%; height: 100%; padding: 20px;
+    /* NOVA PROPRIEDADE: Permite que cliques passem pelo container para atingir as zonas de clique atrás */
+    pointer-events: none;
+}
+
+/* TELA PRÉ-JOGO (Runner) */
+#startScreen {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.8);
+    display: flex; flex-direction: column; justify-content: center;
+    align-items: center;
+    z-index: 30; color: white; text-align: center; padding: 20px; overflow-y: auto;
+    display: none;
+}
+
+/* TELA PRÉ-JOGO (FlappyMats) */
+#startScreenFlappy {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    display: flex; flex-direction: column; justify-content: center;
+    align-items: center;
+    z-index: 30; color: white; text-align: center; padding: 20px; overflow-y: auto;
+    display: none;
+}
+
+#countdownScreen {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.8);
+    display: none; flex-direction: column; justify-content: center;
+    align-items: center;
+    z-index: 40; color: white; text-align: center; padding: 20px;
+}
+
+#countdown {
+    font-size: 80px;
+    font-weight: bold; color: #FF0000;
+    text-shadow: 0 0 10px rgba(255, 0, 0, 0.8); margin: 20px 0;
+}
+
+#countdownMessage {
+    font-size: 18px;
+    max-width: 90%; line-height: 1.5; margin-bottom: 20px;
+}
+
+#gameLogo {
+    width: 320px;
+    height: auto;
+    margin-top: -30px;
+    margin-bottom: -50px;
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: crisp-edges;
+    max-width: 90%;
+    z-index: 1;
+}
+
+h1 {
+    font-size: 28px;
+    margin-bottom: 15px; color: #FFA500;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5); line-height: 1.2;
+    position: relative; z-index: 2;
+}
+
+p {
+    font-size: 16px;
+    margin-bottom: 20px; max-width: 90%; line-height: 1.4;
+    position: relative; z-index: 2; color: white;
+}
+
+/* BOTÕES */
+.neo-pop-tilted-button {
+  border: 0.1px;
+  padding-bottom: 6px; box-shadow: 1px 5px 7px #494a4b;
+  position: relative; overflow: hidden; background-color: #b7a81d; color: #000000;
+  font-size: 1rem; font-weight: 600;
+  cursor: pointer;
+  transform: perspective(180px) rotateX(30deg) translateY(2px);
+  transition: transform 0.3s ease, background-color 0.3s ease; margin-top: 10px;
+  /* NOVA PROPRIEDADE: Reativa cliques nos botões (pois pai tem pointer-events: none) */
+  pointer-events: auto;
+}
+
+/* CORREÇÃO 2: ESTILO PARA O BOTÃO RETORNAR NAS TELAS DE DESCRIÇÃO */
+.btn-return-menu {
+    background-color: #777 !important; /* Cinza para diferenciar do iniciar */
+    margin-top: 15px;
+    font-size: 0.9rem;
+}
+.btn-return-menu span {
+    background-color: #999 !important;
+    color: #fff !important;
+    padding: 0.6rem 1.5rem !important;
+}
+.btn-return-menu:focus-visible {
+    box-shadow: 0 0 0 3px rgba(150, 150, 150, 0.5);
+}
+
+.neo-pop-tilted-button::before {
+  content: "";
+  position: absolute; top: 0; left: 60%; width: 35%; height: 100%;
+  background: linear-gradient(to right, rgba(196, 196, 196, 0.8) 5px, rgba(196, 196, 196, 0) 5px, rgba(196, 196, 196, 0) 10px, rgba(196, 196, 196, 0.8) 2px);
+  animation: shimmer 5.5s infinite linear;
+}
+
+.neo-pop-tilted-button span::before {
+  content: "";
+  position: absolute; top: 0; left: 60%; width: 35%; height: 100%;
+  background: linear-gradient(to right, rgba(255, 255, 255, 1) 5px, rgba(255, 255, 255, 0) 5px, rgba(255, 255, 255, 0) 10px, rgba(255, 255, 255, 1) 2px);
+  animation: shimmer 5.5s infinite linear;
+}
+
+/* Botão específico para Flappy (Ciano para diferenciar) */
+.btn-flappy {
+    background-color: #008B8B;
+}
+.btn-flappy span {
+    background: #00FFFF;
+    color: #000;
+}
+.btn-flappy:focus-visible { box-shadow: 0 0 0 3px rgba(0, 255, 255, 0.5);
+}
+
+@keyframes shimmer { 0% { transform: translateX(-1950%); } 100% { transform: translateX(100%);
+} }
+
+.neo-pop-tilted-button span {
+  background: #ffeb34;
+  padding: 0.8rem 2rem; position: relative;
+  z-index: 1; display: block; border-radius: 0px; border: 1px solid #494a4b;
+}
+
+.neo-pop-tilted-button:focus { outline: none;
+}
+.neo-pop-tilted-button:focus-visible { box-shadow: 0 0 0 3px rgba(255, 235, 52, 0.5);
+}
+.neo-pop-tilted-button:active { transform: perspective(170px) rotateX(36deg) translateY(5px);
+}
+
+#introContent .neo-pop-tilted-button {
+    margin-left: 0;
+    width: 45%; /* Largura ajustada para caber lado a lado */
+    max-width: 180px;
+    align-self: center;
+}
+
+#introContent .neo-pop-tilted-button span {
+    padding: 0.6rem 0.5rem; /* Padding reduzido para não quebrar texto */
+    font-size: 0.9rem;
+}
+
+/* --- LAYOUT DOS BOTÕES DA INTRO (AJUSTADO) --- */
+.intro-btn-group {
+    display: flex;
+    flex-direction: row; /* Coloca os botões lado a lado */
+    justify-content: space-evenly; /* Espalha eles na tela */
+    gap: 10px;
+    align-items: flex-end; /* Alinha na base */
+    width: 100%;
+    position: absolute;
+    bottom: 30%; /* Sobe um pouco para ficar na área das "placas" da imagem */
+    margin: 0;
+    padding: 0 10px;
+}
+
+@media (max-width: 480px) {
+    .game-over-layout { flex-direction: column;
+    border: none; align-items: center; }
+    .result-column { border-right: none;
+    border-bottom: 1px solid #444; padding-bottom: 15px; padding-right: 0; width: 100%; margin-bottom: 15px;
+    }
+    .ranking-column { width: 100%;
+    }
+    #gameInfo { font-size: 14px;
+    }
+    #gameMessage { font-size: 20px; padding: 15px 25px;
+    }
+    #gameLogo { width: 200px; margin-bottom: -20px; margin-top: -20px;
+    }
+    h1 { font-size: 24px;
+    }
+    p { font-size: 14px; margin-bottom: 15px;
+    }
+    .neo-pop-tilted-button { font-size: 0.9rem;
+    }
+    .neo-pop-tilted-button span { padding: 0.7rem 1.5rem;
+    }
+    #countdown { font-size: 60px;
+    }
+    #countdownMessage { font-size: 16px;
+    }
+
+    /* Ajuste específico para os botões da intro no mobile */
+    #introContent .neo-pop-tilted-button {
+        font-size: 0.9rem;
+        letter-spacing: 0px;
+        padding: 0;
+        margin-top: 0;
+    }
+    #introContent .neo-pop-tilted-button span {
+        padding: 0.6rem 0.2rem;
+        font-size: 0.8rem;
+        white-space: nowrap;
+    }
+    .intro-btn-group {
+        margin-bottom: 0;
+        bottom: 25%; /* Ajuste fino vertical para mobile */
+    }
+}
+
+@media (max-height: 600px) {
+    h1 { font-size: 22px;
+    margin-bottom: 10px; }
+    p { font-size: 14px; margin-bottom: 15px;
+    max-width: 95%; }
+    #gameLogo { width: 220px; margin-bottom: -30px;
+    }
+    #countdown { font-size: 50px;
+    }
+    #countdownMessage { font-size: 14px;
+    }
+    .intro-btn-group { bottom: 12%; }
+}
+
+#introWrapper { max-width: 62dvh; }
+#portalLink, #pwa-install-btn {
+    position: absolute;
+    top: max(14px, env(safe-area-inset-top));
+    z-index: 4;
+    padding: 10px 14px;
+    border-radius: 24px;
+    color: white;
+    background: #121529e6;
+    font: bold 14px Arial, sans-serif;
+    text-decoration: none;
+    border: 1px solid #ffffff66;
+    cursor: pointer;
+}
+#portalLink { left: 12px; }
+#pwa-install-btn { right: 12px; }
+@media (min-width: 768px) {
+    #introScreen { background: #00153699; }
+    #introWrapper { max-width: 56.25dvh; }
+    .intro-btn-group { bottom: 14%; }
+}
+
+/* Mantém os controles acessíveis nas telas de seleção e instruções. */
+.volume-warning { top: auto; bottom: 9%; margin: 0; font-size: clamp(10px, 1.6dvh, 14px); }
+#gameMessage { pointer-events: none; }
+#startScreen, #startScreenFlappy {
+    justify-content: safe center;
+    padding: 12px;
+    touch-action: pan-y;
+}
+#startScreen > *, #startScreenFlappy > * { flex-shrink: 0; }
+#flappyLogo { width: min(95px, 15dvh); }
+#startScreenFlappy p { margin-bottom: 8px; }
+@media (max-height: 620px), (max-width: 360px) {
+    #flappyLogo { width: 64px; }
+    #gameLogo { width: 155px; }
+    .volume-warning { display: none; }
+    #startScreenFlappy h1 { margin-bottom: 6px; }
+    .btn-return-menu span { padding-inline: 10px !important; }
+}
