@@ -139,13 +139,20 @@ export const ActionSection: React.FC<ActionSectionProps> = ({ onNavigate, previe
           <motion.div
             onMouseEnter={() => setHoveredCard('devocional')}
             onMouseLeave={() => setHoveredCard(null)}
-            onClick={() => onNavigate('bible')}
             whileHover={{ scale: 1.02, zIndex: 10 }}
             whileTap={{ scale: 0.98 }}
             className={`order-3 md:order-2 lg:order-2 md:col-span-1 lg:col-span-1 relative ${isCopa ? 'bg-[#002776]' : 'bg-brand-purple'} rounded-[1.5rem] md:rounded-[2rem] aspect-[2.8/1] sm:aspect-[2.6/1] md:aspect-[3.5/1] lg:aspect-[16/10] overflow-hidden cursor-pointer group shadow-2xl border-2 border-white/10 ${isCopa ? 'hover:border-[#ffdf00]' : 'hover:border-brand-neon'} transition-all`}
             style={{ willChange: 'transform' }}
           >
-              <CardClip name="jornada" label="Plano de Leitura — Jornada Bíblica" />
+              <a
+                href="https://jornadabiblica-ashen.vercel.app/#"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Jornada Bíblica (abre em nova aba)"
+                className="block w-full h-full focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-white"
+              >
+                <CardClip name="jornada" label="Plano de Leitura — Jornada Bíblica" />
+              </a>
           </motion.div>
 
         </div>
