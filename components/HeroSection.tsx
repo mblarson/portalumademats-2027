@@ -98,10 +98,10 @@ const DOCK_RATIO = .67;
 function HeroName() {
   const [name, setName] = useState('UMADEMATS');
   useEffect(() => {
-    const timer = window.setTimeout(() => setName('IEADMS'), 1500);
-    return () => window.clearTimeout(timer);
+    const timer = window.setInterval(() => setName(current => current === 'UMADEMATS' ? 'IEADMS' : 'UMADEMATS'), 1500);
+    return () => window.clearInterval(timer);
   }, []);
-  return <strong key={name} className={name === 'IEADMS' ? 'name-in' : undefined}>{name}</strong>;
+  return <strong key={name} className="name-in">{name}</strong>;
 }
 
 function useVideoDock(enabled: boolean) {
@@ -587,11 +587,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
 
           {!currentSlide.title?.trim() && (
             <h1 className="cover-title" key={currentSlide.id}>
-              <span>Nós{mobileCover ? <br /> : " "}somos da<br /><HeroName /></span>{' '}
-              {mobileCover ? (
-                <button className="mobile-tag" onClick={() => scrollToSection('action-section')}>Aqui Jesus Reina</button>
-              ) : <span>Aqui Jesus Reina</span>}
-
+              <span>Nós{mobileCover ? <br /> : " "}somos da<br /><HeroName /></span>
             </h1>
           )}
 

@@ -3,6 +3,7 @@ import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { HeroSection } from './components/HeroSection';
 import { AboutSection } from './components/AboutSection';
 import { ActionSection } from './components/ActionSection';
+import { CommunitySections } from './components/CommunitySections';
 import { StoreSection } from './components/StoreSection';
 import { WelcomeExperience } from './components/WelcomeExperience';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -282,6 +283,7 @@ export default function App() {
           <StoreSection theme={systemTheme} />
         </div>
 
+        <CommunitySections />
         <AboutSection theme={systemTheme} />
         
         <AnimatePresence>
