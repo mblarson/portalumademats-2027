@@ -1,7 +1,7 @@
 import { Grain } from './Grain';
 
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { ShopWave } from './ShopWave';
 
 interface Product {
@@ -11,13 +11,9 @@ interface Product {
 }
 
 const PRODUCTS: Product[] = [
+  {id:'1', name:'Box Umademats'},
   {id:'6', name:'Sou da Bleia • Marrom', wide:true},
   {id:'7', name:'Sou da Bleia • Azul-marinho', wide:true},
-  {id:'1', name:'Box Umademats'},
-  {id:'2', name:'Oversized Umademats'},
-  {id:'3', name:'Oversized Penteca'},
-  {id:'4', name:'Bíblia Umademats'},
-  {id:'5', name:'Copo Umademats'},
 ];
 
 function ProductImage({product}: {product:Product}) {
@@ -88,6 +84,7 @@ function ProductStack() {
 }
 
 export const StoreSection: React.FC<StoreSectionProps> = () => {
+  const reduced = useReducedMotion();
   const [mobile, setMobile] = React.useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
   React.useEffect(() => {
     const query = matchMedia('(max-width: 767px)');
@@ -103,14 +100,18 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
       <ShopWave />
       <div className="shop-loop">
         <motion.div className="shop-belt"
-          animate={{x:['0%', '-50%']}}
-          transition={{duration:PRODUCTS.length*7,repeat:Infinity,ease:'linear'}}>
+          initial={{x:'0%'}} whileInView={{x:reduced ? '0%' : ['0%', '-50%']}}
+          viewport={{once:true}}
+          transition={{delay:1.5,duration:PRODUCTS.length*7,repeat:Infinity,ease:'linear'}}>
           {DUPLICATED_PRODUCTS.map((product,idx) => (
-            <figure key={idx} aria-hidden={idx>=PRODUCTS.length}
+            <motion.figure initial={reduced ? false : {opacity:0, y:48}}
+              whileInView={{opacity:1,y:0}} viewport={{once:true}}
+              transition={{duration:.55, delay:idx < PRODUCTS.length ? idx * .32 : 0, ease:'easeOut'}}
+              key={idx} aria-hidden={idx>=PRODUCTS.length}
               className={'flex-shrink-0 '+(product.wide?'wide-product':'')}>
               <ProductImage product={product} />
               <figcaption>{product.name}</figcaption>
-            </figure>
+            </motion.figure>
           ))}
         </motion.div>
       </div>

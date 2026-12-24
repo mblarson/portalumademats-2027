@@ -98,7 +98,7 @@ function useVideoDock(enabled: boolean) {
   React.useLayoutEffect(() => {
     if (!enabled) return;
     const hero = document.querySelector<HTMLElement>('.landing .cover');
-    const card = document.querySelector<HTMLElement>('#reading-card');
+    const card = document.querySelector<HTMLElement>('#lidera-card');
     const section = card?.closest<HTMLElement>('#action-section');
     if (!hero || !card || !section) return;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -196,7 +196,7 @@ function MobileCoverVideo() {
       sync();
     });
     observer.observe(video);
-    const card = video.closest('#reading-card');
+    const card = video.closest('#lidera-card');
     const state = new MutationObserver(sync);
     if (card) state.observe(card, {attributes:true, attributeFilter:['class']});
     motion.addEventListener('change', sync);
@@ -573,11 +573,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
 
           {!currentSlide.title?.trim() && (
             <h1 className="cover-title" key={currentSlide.id}>
-              <span>Nós somos da<br />Umademats</span>{' '}
+              <span>Nós{mobileCover ? <br /> : " "}somos da<br /><strong>Umademats</strong></span>{' '}
               {mobileCover ? (
                 <button className="mobile-tag" onClick={() => scrollToSection('action-section')}>Aqui Jesus Reina</button>
               ) : <span>Aqui Jesus Reina</span>}
-              {[1,2,3,4].map(n => <img key={n} className={'spark spark-'+n} src={'/spark-'+n+'.svg'} alt="" />)}
+
             </h1>
           )}
 
