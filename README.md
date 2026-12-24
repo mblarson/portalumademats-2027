@@ -17,3 +17,7 @@ O cliente em `lib/supabaseClient.ts` mantém a URL e a chave pública anônima d
 - `/mobile.html` e `/desktop.html` abrem a página inicial.
 - `/loja-mobile.html` e `/loja-desktop.html` abrem a loja. As imagens 6 e 7 são versões provisórias das camisetas.
 - `/previa-lidera` utiliza dados simulados. A rota `/lideraumademats` usa o login real.
+
+## Lidera
+
+O acesso Google usa o perfil do Supabase. A opção Login UMADEMATS exige uma senha nova em `PORTAL_LIDERA_PASSWORD`, lida somente no servidor. Sem essa variável o acesso com senha fica indisponível. Não reutilize a senha pública do projeto antigo. Esse acesso temporário mostra somente orientações publicadas e não cadastra um perfil. Ao recarregar a tela, será preciso entrar novamente. A proteção dos dados no Supabase depende das políticas RLS.

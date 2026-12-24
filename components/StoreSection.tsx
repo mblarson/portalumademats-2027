@@ -36,29 +36,38 @@ function ProductStack() {
     const root = track.current!;
     const stage = root.firstElementChild as HTMLElement;
     const cards = Array.from(root.querySelectorAll<HTMLElement>('figure'));
-    let frame = 0;
+    let frame = 0, previous = -1, active = false;
     const update = () => {
       frame = 0;
-      const distance = root.offsetHeight - stage.offsetHeight;
+      const stageHeight = stage.offsetHeight;
+      const distance = root.offsetHeight - stageHeight;
       if (distance <= 0) return;
       const progress = Math.min(1, Math.max(0, -root.getBoundingClientRect().top / distance));
       const position = Math.max(0, Math.min(cards.length - 1, progress * (cards.length - 0.5) - 0.25));
+      if (position === previous) return;
+      previous = position;
       cards.forEach((card, index) => {
         const delta = index - position;
         const rise = Math.min(1, Math.max(0, delta));
         const depth = Math.min(3, Math.max(0, -delta));
         const angle = (index % 2 ? 1 : -1) * (2 + depth * 2.5 + rise * 10);
-        card.style.transform = `translate3d(0, ${rise * stage.offsetHeight - depth * 7}px, 0) rotate(${angle}deg) scale(${1 - depth * .025})`;
+        card.style.transform = `translate3d(0, ${rise * stageHeight - depth * 7}px, 0) rotate(${angle}deg) scale(${1 - depth * .025})`;
       });
     };
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
-    const observer = new ResizeObserver(schedule);
+    const schedule = () => { if (active && !frame) frame = requestAnimationFrame(update); };
+    const observer = new ResizeObserver(() => { previous = -1; schedule(); });
+    const visibility = new IntersectionObserver(([entry]) => {
+      active = entry.isIntersecting;
+      schedule();
+    }, {rootMargin:'180px'});
+    visibility.observe(root);
     observer.observe(stage);
     observer.observe(root);
     window.addEventListener('scroll', schedule, {passive:true});
     update();
     return () => {
       window.removeEventListener('scroll', schedule);
+      visibility.disconnect();
       observer.disconnect();
       cancelAnimationFrame(frame);
     };

@@ -5,9 +5,9 @@ import { AboutSection } from './components/AboutSection';
 import { ActionSection } from './components/ActionSection';
 import { StoreSection } from './components/StoreSection';
 import { WelcomeExperience } from './components/WelcomeExperience';
-import { motion, useScroll, useSpring, useTransform, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from './lib/supabaseClient';
-import { X, LogIn, ShieldCheck, Zap, Lock, ArrowRight, ArrowLeft } from 'lucide-react';
+import { X, LogIn, ShieldCheck, Lock, ArrowRight, ArrowLeft } from 'lucide-react';
 import { useSiteAnalytics } from './hooks/useSiteAnalytics';
 import { useSiteConfig, fetchSharedSiteConfig } from './hooks/useSiteConfig';
 import { GlobalLoadingScreen } from './components/GlobalLoadingScreen';
@@ -126,7 +126,10 @@ export default function App() {
         if (path === '/estoque' || path === '/estoque/') return 'estoque';
         if (path === '/admin') return 'admin';
         if (path === '/biblia') return 'bible';
-        if (path === '/lideraumademats' || path === '/lidera') return 'lidera';
+        if (path === '/lideraumademats' || path === '/lidera') {
+          localStorage.removeItem('return_to_lidera');
+          return 'lidera';
+        }
         
         if (path === '/sulamita') {
           setTourUser('Sulamita');
@@ -161,10 +164,6 @@ export default function App() {
     return 'home';
   });
   
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 });
-  const yPath = useTransform(scrollYProgress, [0, 1], ["0%", "92%"]);
-
   useEffect(() => {
     // Disable automatic browser scroll restoration to prevent jumping
     if ('scrollRestoration' in window.history) {
@@ -175,6 +174,9 @@ export default function App() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    if (currentPage === 'lidera' && window.location.pathname === '/') {
+      window.history.replaceState(window.history.state, '', '/lideraumademats' + window.location.search + window.location.hash);
+    }
     if (currentPage === 'home') {
       fetchSlides();
     }
@@ -269,11 +271,6 @@ export default function App() {
 
     return (
       <main className="landing w-full relative bg-black min-h-screen text-white overflow-x-clip">
-        <motion.div className="fixed top-0 left-0 right-0 h-1.5 bg-brand-neon origin-left z-[100]" style={{ scaleX }} />
-        <div className="fixed right-4 md:right-8 top-1/2 -translate-y-1/2 h-[50vh] w-[2px] bg-white/10 rounded-full z-[90] hidden md:block pointer-events-none">
-            <motion.div style={{ top: yPath }} className="absolute -left-[11px] w-6 h-6 bg-brand-neon rounded-full border-2 border-black flex items-center justify-center shadow-[0_0_15px_rgba(204,255,0,0.6)]"><Zap size={12} className="fill-black text-black" /></motion.div>
-        </div>
-
         <HeroSection onNavigate={handleNavigate} theme={systemTheme} initialSlides={slides} />
 
         <div className="action-track">

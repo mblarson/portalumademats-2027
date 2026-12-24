@@ -33,6 +33,7 @@ interface Props {
   onBack: () => void;
   onLogout: () => void;
   onLogin: () => void;
+  onPassword?: (password:string) => Promise<void>;
   onSave: (data: UserProfile) => void;
   onRetry: () => void;
 }
@@ -135,6 +136,34 @@ function Library({profile, name, items, loading, loadError, onRetry}: Props) {
   </div>;
 }
 
+function LeadershipLogin({onPassword}: Pick<Props,'onPassword'>) {
+  const [open,setOpen] = useState(false);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState('');
+  if (!onPassword) return null;
+  if (!open) return <button className="ld-password-toggle" onClick={()=>setOpen(true)}>Login UMADEMATS <ChevronRight size={18}/></button>;
+  return <form className="ld-password" onSubmit={async event=>{
+    event.preventDefault();
+    if (busy) return;
+    const password = new FormData(event.currentTarget).get('password');
+    if (typeof password !== 'string' || !password) return;
+    setBusy(true);
+    setError('');
+    try { await onPassword(password); }
+    catch (e) { setError(e instanceof TypeError ? 'Confira sua conexão e tente novamente.' : (e as Error).message); }
+    finally { setBusy(false); }
+  }}>
+    <label>Senha de líder
+      <input name="password" type="password" required autoFocus autoComplete="current-password" />
+    </label>
+    {error && <p role="alert">{error}</p>}
+    <div>
+      <button disabled={busy} type="submit">{busy?'Entrando…':'Entrar'}</button>
+      <button disabled={busy} type="button" onClick={()=>{setError('');setOpen(false)}}>Cancelar</button>
+    </div>
+  </form>;
+}
+
 export function LideraView(props: Props) {
   const {stage, onBack, onLogout, onLogin, connecting, notice, demo} = props;
   const logged = stage === 'register' || stage === 'library';
@@ -161,6 +190,7 @@ export function LideraView(props: Props) {
             {connecting ? <Loader2 className="animate-spin"/> : <img width="22" height="22" alt="" src="/google-lidera.svg"/>}
             {connecting ? 'Conectando...' : 'Login com Google'}<ArrowUpRight size={21}/>
           </button>
+          <LeadershipLogin onPassword={props.onPassword}/>
           {demo && <small>Simulação sem conta Google ou gravação de dados</small>}
           {notice && <p role="alert">{notice} <button onClick={props.onRetry}>Tentar novamente</button></p>}
         </div> : <Register {...props}/>}

@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import type { User } from '@supabase/supabase-js';
+import { publishedOrientations } from '../lib/lideraMaterials';
 import { supabase } from '../lib/supabaseClient';
 import { LideraView, type Orientation, type UserProfile } from './LideraView';
 
 export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   // Auth & Onboarding States
+  const [guest, setGuest] = useState(false);
   const [user, setUser] = useState<User>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [notice, setNotice] = useState('');
@@ -59,26 +61,7 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     setLoadError(false);
     setLoading(true);
     try {
-      const { data: orientationsData, error: orientationsError } = await supabase
-        .from('lidera_orientations')
-        .select('*')
-        .eq('is_published', true)
-        .order('created_at', { ascending: false });
-
-      if (orientationsError) throw orientationsError;
-
-      const orientationsWithMaterials = await Promise.all(
-        (orientationsData || []).map(async (ori) => {
-          const { data: materialsData, error } = await supabase
-            .from('lidera_materials')
-            .select('name, link')
-            .eq('orientation_id', ori.id);
-          if (error) throw error;
-          return { ...ori, materials: materialsData || [] };
-        })
-      );
-
-      setOrientations(orientationsWithMaterials);
+      setOrientations(await publishedOrientations());
     } catch (e) {
       setLoadError(true);
       console.error("Erro ao buscar orientações:", e);
@@ -91,23 +74,35 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     if (isLoggingIn) return;
     setIsLoggingIn(true);
 
-    localStorage.setItem('return_to_lidera', 'true');
-
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: window.location.origin,
-        skipBrowserRedirect: true
-      }
-    });
-
-    if (!error && data.url) {
+    setNotice('');
+    try {
+      localStorage.removeItem('return_to_bible');
+      localStorage.setItem('return_to_lidera', 'true');
+      const {data,error} = await supabase.auth.signInWithOAuth({
+        provider:'google',
+        options:{redirectTo:window.location.origin, skipBrowserRedirect:true}
+      });
+      if (error || !data.url) throw error;
       (window.top ?? window).location.href = data.url;
-    } else {
+    } catch {
       localStorage.removeItem('return_to_lidera');
-      setNotice(error?.message || 'Não foi possível conectar com o Google.');
+      setNotice('Não foi possível conectar com o Google.');
       setIsLoggingIn(false);
     }
+  };
+
+  const handlePassword = async (password: string) => {
+    setNotice('');
+    const response = await fetch('/api/lidera', {
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})
+    });
+    if (response.status === 403) throw new Error('Senha incorreta.');
+    if (response.status === 503) throw new Error('A senha ainda não foi configurada neste servidor. Use o Google.');
+    if (!response.ok) throw new Error('Não foi possível carregar as orientações. Tente novamente.');
+    setOrientations(await response.json());
+    setLoadError(false);
+    setLoading(false);
+    setGuest(true);
   };
 
   const handleSaveProfile = async (details: UserProfile) => {
@@ -118,7 +113,7 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     try {
       const newProfile = {
         user_id: user.id,
-        user_name: user.user_metadata.full_name,
+        user_name: user.user_metadata.full_name || user.user_metadata.name || user.email,
         email: user.email,
         ...details
       };
@@ -135,6 +130,12 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   };
 
   const handleLogout = async () => {
+    if (guest) {
+      setGuest(false);
+      setOrientations([]);
+      setLoading(true);
+      return;
+    }
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);
@@ -143,11 +144,11 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
 
   return <LideraView
-    stage={isCheckingProfile ? 'checking' : !user ? 'login' : !profile ? 'register' : 'library'}
-    name={user?.user_metadata.full_name} profile={profile} notice={notice}
+    stage={guest ? 'library' : isCheckingProfile ? 'checking' : !user ? 'login' : !profile ? 'register' : 'library'}
+    name={user?.user_metadata.full_name || user?.user_metadata.name || user?.email} profile={profile} notice={notice}
     saving={isSavingProfile} connecting={isLoggingIn}
     items={orientations} loading={loading} loadError={loadError}
-    onLogin={handleGoogleLogin} onSave={handleSaveProfile} onLogout={handleLogout}
+    onPassword={handlePassword} onLogin={handleGoogleLogin} onSave={handleSaveProfile} onLogout={handleLogout}
     onBack={onBack} onRetry={user ? fetchOrientations : checkUser}
   />;
 };

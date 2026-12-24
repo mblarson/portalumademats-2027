@@ -102,41 +102,61 @@ function useVideoDock(enabled: boolean) {
     const section = card?.closest<HTMLElement>('#action-section');
     if (!hero || !card || !section) return;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    let frame = 0;
+    // Cache the pinned geometry. Scrolling never reads the card's layout.
+    const native = CSS.supports('animation-timeline: scroll(root block)') &&
+      CSS.supports('animation-range: 0px 100px');
+    let frame = 0, distance = 1, previous = -1, left = 0, top = 0;
+    let scale = 1, cropX = 0, cropY = 0;
     const draw = () => {
       frame = 0;
       if (motion.matches) return;
-      const start = hero.getBoundingClientRect();
-      const end = card.getBoundingClientRect();
-      // The artwork switch is independent of the hold duration in landing.css.
-      const progress = Math.min(1, Math.max(0, -start.top / (start.height * 0.533)));
-      const remaining = (1 - progress) ** 2;
-      card.classList.toggle('show-artwork', progress >= 0.999);
+      const progress = Math.min(1, Math.max(0, window.scrollY / distance));
+      if (progress === previous) return;
+      previous = progress;
+      card.classList.toggle('show-artwork', progress >= .999);
       hero.classList.toggle('intro-ended', progress > .41);
-      const left = (start.left - end.left) * remaining;
-      const y = -end.top * remaining;
-      const bottom = end.bottom + (start.height - end.bottom) * remaining;
-      section.style.setProperty('--cards-in', String(Math.min(1, Math.max(0, (progress - .3) / .7))));
-      const style = section.style;
-      style.setProperty('--dock-x', left + 'px');
-      style.setProperty('--dock-y', y + 'px');
-      style.setProperty('--dock-width', (end.width + (start.width - end.width) * remaining) + 'px');
-      style.setProperty('--dock-height', (progress === 1 ? end.height : Math.max(end.height, bottom - end.top - y)) + 'px');
-      style.setProperty('--dock-radius', (progress * 18) + 'px');
-      style.setProperty('--dock-label', String(Math.max(0, progress * 6 - 5)));
-      style.setProperty('--dock-title', String(Math.max(0, Math.min(1, progress * 4 - 2.1))));
-      hero.style.setProperty('--intro', String(Math.max(0, 1 - progress * 3)));
+      if (native) return;
+      // Fallback for browsers without scroll timelines.
+      const t = 1 - (1 - progress) ** 2;
+      const x = left * (t - 1) - cropX * scale * t;
+      const y = top * (t - 1) - cropY * scale * t;
+      const style = card.style;
+      style.setProperty('--video-transform', 'translate3d('+x+'px,'+y+'px,0) scale('+(1+(scale-1)*t)+')');
+      style.setProperty('--video-crop', 'inset('+cropY*t+'px '+cropX*t+'px '+cropY*1.5*t+'px round '+18*t/scale+'px)');
+      section.style.setProperty('--cards-in', String(Math.min(1, Math.max(0, (progress-.3)/.7))));
+      section.style.setProperty('--dock-y', top*(t-1)+'px');
+      section.style.setProperty('--dock-title', String(Math.max(0, Math.min(1, progress*4-2.1))));
+      style.setProperty('--dock-label', String(Math.max(0, progress*6-5)));
+      hero.style.setProperty('--intro', String(Math.max(0, 1-progress*3)));
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(draw); };
+    const measure = () => {
+      if (motion.matches) return;
+      const start = hero.getBoundingClientRect();
+      const end = card.getBoundingClientRect();
+      const pinned = section.getBoundingClientRect();
+      top = end.top - pinned.top;
+      left = end.left - start.left;
+      distance = start.height * .533;
+      scale = Math.max(end.width/start.width, end.height/start.height);
+      cropX = Math.max(0, (start.width-end.width/scale)/2);
+      cropY = Math.max(0, (start.height-end.height/scale)*.4);
+      section.style.setProperty('--origin-y', -top+'px');
+      card.style.setProperty('--origin-x', -left+'px');
+      card.style.setProperty('--final-transform', 'translate3d('+(-cropX*scale)+'px,'+(-cropY*scale)+'px,0) scale('+scale+')');
+      card.style.setProperty('--final-crop', 'inset('+cropY+'px '+cropX+'px '+cropY*1.5+'px round '+18/scale+'px)');
+      previous = -1;
+      draw();
+    };
     const configure = () => {
       setTarget(motion.matches ? null : card);
       section.classList.toggle('video-dock', !motion.matches);
       section.parentElement?.classList.toggle('pinned-actions', !motion.matches);
       hero.classList.toggle('video-origin', !motion.matches);
-      draw();
+      measure();
     };
     configure();
-    const observer = new ResizeObserver(schedule);
+    const observer = new ResizeObserver(measure);
     [hero, card, section].forEach(el => observer.observe(el));
     window.addEventListener('scroll', schedule, {passive:true});
     motion.addEventListener('change', configure);

@@ -18,8 +18,8 @@
 .ticker>div{font:700 italic clamp(13px,1.1vw,20px)/1.15 Satoshi,sans-serif;color:var(--lime);letter-spacing:0}
 .cover .hero-nav-menu{top:clamp(49px,4vw,72px)!important;width:calc(100% - 2 * var(--edge));max-width:none!important}
 .cover .hero-nav-menu button{border:none;padding:6px 1px;background:transparent!important;box-shadow:none;overflow:visible}
-.hero-nav-menu button>div:first-child{background:var(--paper);border-radius:100px;display:grid;place-items:center;width:clamp(122px,10vw,166px);height:clamp(54px,4.6vw,76px)}
-.menu-logo{width:66%;height:auto}
+.hero-nav-menu button>div:first-child{background:var(--paper);border-radius:18px;display:grid;place-items:center;width:clamp(122px,10vw,166px);height:clamp(54px,4.6vw,76px)}
+.menu-logo{width:58%;height:auto;max-height:66%;object-fit:contain}
 .hero-nav-menu button>div:last-child{background:var(--lime);width:clamp(58px,7vw,110px);height:clamp(48px,4.6vw,76px);transition:background .3s}
 .hero-nav-menu button:hover>div:last-child{background:var(--cyan)}
 .hero-nav-menu svg{width:32px;height:32px;color:var(--ink);transition:rotate .4s}
@@ -115,8 +115,8 @@
  .cover .hero-nav-menu{position:fixed;top:calc(50px + env(safe-area-inset-top))!important;width:calc(100% - 32px);pointer-events:none}
  .cover .hero-nav-menu button{padding:4px 0;pointer-events:none}
  .cover .hero-nav-menu button>div{pointer-events:auto;transition:transform .35s cubic-bezier(.33,1,.68,1)}
- .cover .hero-nav-menu button>div:first-child,.menu-brand{display:grid;place-items:center;background:var(--paper);width:112px;height:60px;padding:0;border-radius:50% / 54%}
- .menu-logo{width:72px;height:auto}
+ .cover .hero-nav-menu button>div:first-child,.menu-brand{display:grid;place-items:center;background:var(--paper);width:112px;height:60px;padding:0;border-radius:16px}
+ .menu-logo{width:62px;height:32px}
  .cover .hero-nav-menu button>div:last-child{width:58px;height:58px;background:var(--lime)}
  .hero-nav-menu button svg{width:34px;height:34px}
  .cover .hero-nav-menu.nav-away:not(:focus-visible) button>div{pointer-events:none;transition:transform .35s cubic-bezier(.32,0,.67,0)}
@@ -217,10 +217,12 @@
  #reading-card>video{z-index:1}
  #action-section #reading-card .action-label{z-index:2}
  #reading-card>video{
-   inset:auto;left:0;top:0;transform:translate3d(var(--dock-x),var(--dock-y),0);
-   width:var(--dock-width);height:var(--dock-height);max-width:none;
-   border-radius:var(--dock-radius);object-position:50% 40%;background:#020617
+   inset:0 auto auto 0;width:100vw;height:100dvh;max-width:none;
+   transform-origin:0 0;object-position:50% 40%;background:var(--ink);
+   transform:var(--video-transform,translate3d(var(--origin-x),var(--origin-y),0));
+   clip-path:var(--video-crop,inset(0 round 0px));
  }
+ #reading-card:not(.show-artwork)>video{will-change:transform,clip-path}
  .video-dock #reading-card .action-label{opacity:var(--dock-label)}
 }
 
@@ -306,4 +308,71 @@
 @media(prefers-reduced-motion:reduce){
  .shop-belt{transform:none!important;flex-wrap:wrap;width:100%;justify-content:center}
  .shop-belt figure[aria-hidden=true]{display:none}
+}
+
+/* Keep the video on a single surface throughout the handoff. */
+@keyframes dock-video{
+ from{transform:translate3d(var(--origin-x),var(--origin-y),0) scale(1);clip-path:inset(0px 0px 0px round 0px)}
+ to{transform:var(--final-transform);clip-path:var(--final-crop)}
+}
+@keyframes dock-intro{from{opacity:1}33%,to{opacity:0}}
+@keyframes dock-heading{
+ from{transform:translateY(var(--origin-y));opacity:0}
+ 52%{opacity:0}78%{opacity:1}
+ to{transform:translateY(0);opacity:1}
+}
+@keyframes dock-sides{from,30%{translate:var(--from) 0;opacity:0}to{translate:0 0;opacity:1}}
+@keyframes dock-label{from,83%{opacity:0}to{opacity:1}}
+@media(max-width:767px) and (prefers-reduced-motion:no-preference){
+ @supports (animation-timeline:scroll(root block)) and (animation-range:0px 100px){
+  .landing .video-origin:after,.video-origin .cover-title,.video-origin .slide-copy,
+  #action-section.video-dock .max-container>div:first-child,
+  #action-section.video-dock .grid>div:not(#reading-card),
+  .video-dock #reading-card .action-label,#reading-card>video{
+   animation:dock-intro auto linear both;
+   animation-timeline:scroll(root block);
+   animation-range:0px 53.3dvh
+  }
+  #reading-card>video{animation-name:dock-video;animation-timing-function:cubic-bezier(.333,.667,.667,1)}
+  #action-section.video-dock .max-container>div:first-child{animation-name:dock-heading}
+  #action-section.video-dock .grid>div:not(#reading-card){animation-name:dock-sides}
+  .video-dock #reading-card .action-label{animation-name:dock-label}
+ }
+}
+
+/* Light printed texture with two small, independently composited accents. */
+@media(max-width:767px){
+ .landing .action-track,.landing .market,.landing #action-section{
+  background-color:var(--paper)!important;
+  background-image:radial-gradient(circle,#02061718 .85px,transparent 1px)!important;
+  background-size:18px 18px!important
+ }
+ .action-track{view-timeline-name:--choices}
+ .shop-track{view-timeline-name:--products}
+ #action-section::before,#action-section::after,.shop-stage::before,.shop-stage::after{
+  content:"";position:absolute;pointer-events:none;z-index:0;
+ }
+ #action-section::before,.shop-stage::after{
+  width:clamp(74px,25vw,132px);aspect-ratio:1;
+  clip-path:polygon(43% 0,57% 0,57% 32%,80% 9%,91% 20%,68% 43%,100% 43%,100% 57%,68% 57%,91% 80%,80% 91%,57% 68%,57% 100%,43% 100%,43% 68%,20% 91%,9% 80%,32% 57%,0 57%,0 43%,32% 43%,9% 20%,20% 9%,43% 32%);
+ }
+ #action-section::before{right:-7%;top:8%;background:var(--lime);rotate:12deg}
+ #action-section::after,.shop-stage::before{
+  width:clamp(122px,44vw,242px);aspect-ratio:1;border:clamp(14px,4vw,26px) solid var(--cyan);border-radius:50%;opacity:.42;
+ }
+ #action-section::after{left:-26%;top:57%}
+ .shop-stage::before{right:-16%;top:34%;border-color:var(--violet)}
+ .shop-stage::after{left:-4%;bottom:12%;background:var(--cyan);opacity:.7}
+ .shop-stage .shop-deck{z-index:1}
+}
+@keyframes print-turn{from{transform:translateY(18px) rotate(-22deg)}to{transform:translateY(-46px) rotate(68deg)}}
+@keyframes print-shift{from{transform:translate3d(-16px,36px,0)}to{transform:translate3d(24px,-54px,0)}}
+@media(max-width:767px) and (prefers-reduced-motion:no-preference){
+ @supports(animation-timeline:view()){
+  #action-section::before,#action-section::after,.shop-stage::before,.shop-stage::after{
+   animation:print-turn auto linear both;animation-timeline:--choices;animation-range:contain 0% contain 100%
+  }
+  #action-section::after,.shop-stage::before{animation-name:print-shift}
+  .shop-stage::before,.shop-stage::after{animation-timeline:--products}
+ }
 }

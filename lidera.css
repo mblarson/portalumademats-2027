@@ -122,3 +122,11 @@
 @media(prefers-reduced-motion:reduce){
  .lidera *{animation:none!important;transition:none!important}
 }
+
+.ld-password-toggle,.ld-password button{display:inline-flex;align-items:center;gap:6px;font-weight:700;min-height:44px;margin-top:12px}
+.ld-password-toggle:hover{text-decoration:underline}
+.ld-password{margin-top:26px;text-align:left;width:min(100%,350px);font-weight:700}
+.ld-password input{display:block;background:var(--snow);border:2px solid;border-radius:14px;padding:12px;width:100%;margin-top:6px}
+.ld-password button{padding:0 20px;border-radius:30px}
+.ld-password button[type=submit]{background:var(--night);color:var(--snow)}
+@media(max-width:760px){.ld-password{margin-inline:auto}}
