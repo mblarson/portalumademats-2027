@@ -147,7 +147,8 @@ export default function App() {
         }
 
         const shouldReturnToLidera = localStorage.getItem('return_to_lidera');
-        if (shouldReturnToLidera) {
+        if (shouldReturnToLidera && (new URLSearchParams(window.location.search).has('code') ||
+            /(?:^#|&)(?:access_token|error)=/.test(window.location.hash))) {
           localStorage.removeItem('return_to_lidera');
           return 'lidera';
         }

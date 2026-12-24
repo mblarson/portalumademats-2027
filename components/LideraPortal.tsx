@@ -30,9 +30,22 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     setNotice('');
     setIsCheckingProfile(true);
     try {
+      const url = new URL(window.location.href);
+      const callback = url.searchParams.has('code') || url.searchParams.has('error') ||
+        /(?:^#|&)(?:error|access_token)=/.test(url.hash);
+      // Wait for the SDK to exchange the PKCE code before checking the profile.
+      const { error: initError } = await supabase.auth.initialize();
+      if (callback) {
+        window.history.replaceState(window.history.state, '', '/lideraumademats');
+        if (initError || url.searchParams.has('error') || url.hash.includes('error=')) {
+          setNotice('Não foi possível concluir o login. Entre novamente no mesmo navegador.');
+          return;
+        }
+      }
       const { data: { user: validatedUser }, error: authError } = await supabase.auth.getUser();
 
       if (authError || !validatedUser) {
+        if (callback) setNotice('Sessão inválida. Entre novamente com o Google.');
         setUser(null);
         setProfile(null);
         return;
@@ -80,7 +93,7 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       localStorage.setItem('return_to_lidera', 'true');
       const {data,error} = await supabase.auth.signInWithOAuth({
         provider:'google',
-        options:{redirectTo:window.location.origin, skipBrowserRedirect:true}
+        options:{redirectTo:new URL('/lideraumademats', window.location.origin).href,  skipBrowserRedirect:true}
       });
       if (error || !data.url) throw error;
       (window.top ?? window).location.href = data.url;

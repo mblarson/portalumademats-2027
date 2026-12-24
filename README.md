@@ -21,3 +21,7 @@ O cliente em `lib/supabaseClient.ts` mantém a URL e a chave pública anônima d
 ## Lidera
 
 O acesso Google usa o perfil do Supabase. A opção Login UMADEMATS exige uma senha nova em `PORTAL_LIDERA_PASSWORD`, lida somente no servidor. Sem essa variável o acesso com senha fica indisponível. Não reutilize a senha pública do projeto antigo. Esse acesso temporário mostra somente orientações publicadas e não cadastra um perfil. Ao recarregar a tela, será preciso entrar novamente. A proteção dos dados no Supabase depende das políticas RLS.
+
+### Retorno do Google no Lidera
+
+Em Supabase → Authentication → URL Configuration → Redirect URLs, autorize a rota exata de cada domínio de produção, incluindo `https://testenovaumademats.vercel.app/lideraumademats`. O portal solicita a origem atual seguida de `/lideraumademats`. Se a URL não estiver autorizada, o Supabase pode redirecionar para o Site URL padrão, inclusive localhost. Preserve os demais retornos do projeto compartilhado. O fluxo PKCE exige concluir o acesso no mesmo navegador. Para validar, abra a rota em uma janela privada, entre com o Google e verifique o cadastro ou a biblioteca e a remoção do código da barra de endereço.
