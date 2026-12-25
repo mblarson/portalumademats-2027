@@ -6,5 +6,5 @@ iframe{border:0;width:390px;height:min(844px,calc(100dvh - 96px));border-radius:
 @media(max-width:600px){nav{display:none}iframe{width:100vw!important;height:100dvh;border-radius:0;box-shadow:none}}
 </style>
 <nav aria-label="Largura da tela"><strong>UMADEMATS</strong><button>360 px</button><button aria-pressed="true">390 px</button><button>430 px</button></nav>
-<iframe src="/previa-lidera" title="Portal UMADEMATS"></iframe>
+<iframe src="/lideraumademats" title="Portal UMADEMATS"></iframe>
 <script>const buttons=document.querySelectorAll('button');for(const b of buttons)b.onclick=()=>{document.querySelector('iframe').style.width=parseInt(b.textContent)+'px';for(const item of buttons)item.setAttribute('aria-pressed',String(item===b))}</script></html>

@@ -156,7 +156,7 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   };
 
 
-  return <LideraView
+  return <LideraView viewerId={user?.id}
     stage={guest ? 'library' : isCheckingProfile ? 'checking' : !user ? 'login' : !profile ? 'register' : 'library'}
     name={user?.user_metadata.full_name || user?.user_metadata.name || user?.email} profile={profile} notice={notice}
     saving={isSavingProfile} connecting={isLoggingIn}

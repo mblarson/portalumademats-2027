@@ -16,7 +16,7 @@ O cliente em `lib/supabaseClient.ts` mantém a URL e a chave pública anônima d
 
 - `/mobile.html` e `/desktop.html` abrem a página inicial.
 - `/loja-mobile.html` e `/loja-desktop.html` abrem a loja. As imagens 6 e 7 são versões provisórias das camisetas.
-- `/previa-lidera` utiliza dados simulados. A rota `/lideraumademats` usa o login real.
+- `/previa-lidera` redireciona para `/lideraumademats`. As prévias usam a autenticação do portal e apenas as orientações publicadas no Supabase.
 
 ## Lidera
 
