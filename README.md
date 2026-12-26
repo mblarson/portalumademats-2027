@@ -10,7 +10,7 @@ Use Node.js 22 ou 24. Execute `npm ci` e `npm run dev`. Abra http://localhost:30
 
 Para /admin e /estoque, consulte portal_admin_password no Supabase Vault (mínimo de 12 caracteres). A migração portal_admin_vault_session gera a senha inicial. Alterá-la invalida as sessões. Mantenha PORTAL_PRESENCE_PASSWORD no servidor para o contador de presença.
 
-O cliente em `lib/supabaseClient.ts` mantém a URL e a chave pública anônima do Supabase original. O banco é compartilhado com o portal anterior. Antes de liberar o acesso em produção, revise as políticas RLS e as permissões no Supabase. As verificações de interface não protegem o banco. Autorize a nova URL de retorno no Supabase para o login Google.
+O cliente em `lib/supabaseClient.ts` mantém a URL e a chave pública anônima do Supabase original. O banco é compartilhado com o portal anterior. As políticas RLS em `supabase/migrations` verificam a sessão administrativa no banco. Os dois painéis usam `/api/admin-session` do portal 2027. O domínio antigo encaminha essa rota para `https://testenovaumademats.vercel.app` pelo `vercel.json` de `ladingpageumademats`. Se mudar o domínio ou o contrato da API, atualize os dois projetos e teste login, consultas e saída em ambos. Autorize a nova URL de retorno no Supabase para o login Google.
 
 ## Prévias
 

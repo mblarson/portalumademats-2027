@@ -125,3 +125,31 @@ grant execute on function portal_private.cover_reserved(text) to anon,authentica
 alter policy portal_cover_insert on storage.objects with check (
  bucket_id='lider_covers' and portal_private.cover_reserved(name)
 );
+
+-- Verify the gateway and public access in the same transaction. No real session is needed.
+do $$
+declare
+  test_session text := encode(extensions.gen_random_bytes(32),'hex');
+  original_headers text := current_setting('request.headers',true);
+  expected bigint;
+  actual bigint;
+begin
+  select count(*) into expected from public.estoque_produtos;
+  insert into portal_private.admin_sessions(token_hash,secret_version,expires_at)
+    select extensions.digest(test_session,'sha256'),updated_at,now()+interval '1 minute'
+    from vault.secrets where name='portal_admin_password';
+  perform set_config('request.headers','{}',true);
+  set local role anon;
+  if exists(select from public.estoque_produtos) or exists(select from public.lidera_logins)
+    or exists(select from public.pedidos_camisetas) or exists(select from public.user_progress)
+    or exists(select from public.bible_announcements)
+    or exists(select from public.lidera_orientations where not is_published)
+    or exists(select from public.hero_slides where not is_active)
+    then raise exception 'Unexpected public access'; end if;
+  perform set_config('request.headers',json_build_object('x-portal-admin',test_session)::text,true);
+  select count(*) into actual from public.estoque_produtos;
+  if actual<>expected then raise exception 'Admin session not recognized'; end if;
+  reset role;
+  perform set_config('request.headers',coalesce(original_headers,'{}'),true);
+  delete from portal_private.admin_sessions where token_hash=extensions.digest(test_session,'sha256');
+end $$;
