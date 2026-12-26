@@ -89,34 +89,11 @@ export const useKeepalive = () => {
     }
   }, [fetchLogs, isPinging]);
 
-  // Carrega logs ao iniciar e assina mudanças em tempo real
+  // O canal público não transporta a sessão administrativa.
   useEffect(() => {
     fetchLogs();
-    
-    const channel = supabase
-      .channel('automation_logs_changes')
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'automation_logs',
-        },
-        (payload) => {
-          const newLog = payload.new as AutomationLog;
-          setLogs((prev) => {
-              // Evita duplicatas se o fetchLogs e o realtime baterem juntos
-              if (prev.some(l => l.id === newLog.id)) return prev;
-              return [newLog, ...prev].slice(0, 50);
-          });
-          setLastRun(newLog.created_at);
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    const timer=setInterval(()=>{if(!document.hidden) fetchLogs()},30000);
+    return ()=>clearInterval(timer);
   }, [fetchLogs]);
 
   // Lógica 1: O Cronômetro (Apenas decrementa o tempo)

@@ -257,32 +257,7 @@ ALTER TABLE estoque_eventos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE estoque_vendas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE estoque_venda_itens ENABLE ROW LEVEL SECURITY;
 
--- Políticas de RLS Universais Para Acesso Total Temporário (ou ajuste para Admin Autenticado)
-DROP POLICY IF EXISTS "Permitir leitura para todos" ON estoque_produtos;
-DROP POLICY IF EXISTS "Permitir gravação para todos" ON estoque_produtos;
-CREATE POLICY "Permitir leitura para todos" ON estoque_produtos FOR SELECT USING (true);
-CREATE POLICY "Permitir gravação para todos" ON estoque_produtos FOR ALL USING (true);
-
-DROP POLICY IF EXISTS "Permitir leitura para todos" ON estoque_variacoes;
-DROP POLICY IF EXISTS "Permitir gravação para todos" ON estoque_variacoes;
-CREATE POLICY "Permitir leitura para todos" ON estoque_variacoes FOR SELECT USING (true);
-CREATE POLICY "Permitir gravação para todos" ON estoque_variacoes FOR ALL USING (true);
-
-DROP POLICY IF EXISTS "Permitir leitura para todos" ON estoque_eventos;
-DROP POLICY IF EXISTS "Permitir gravação para todos" ON estoque_eventos;
-CREATE POLICY "Permitir leitura para todos" ON estoque_eventos FOR SELECT USING (true);
-CREATE POLICY "Permitir gravação para todos" ON estoque_eventos FOR ALL USING (true);
-
-DROP POLICY IF EXISTS "Permitir leitura para todos" ON estoque_vendas;
-DROP POLICY IF EXISTS "Permitir gravação para todos" ON estoque_vendas;
-CREATE POLICY "Permitir leitura para todos" ON estoque_vendas FOR SELECT USING (true);
-CREATE POLICY "Permitir gravação para todos" ON estoque_vendas FOR ALL USING (true);
-
-DROP POLICY IF EXISTS "Permitir leitura para todos" ON estoque_venda_itens;
-DROP POLICY IF EXISTS "Permitir gravação para todos" ON estoque_venda_itens;
-CREATE POLICY "Permitir leitura para todos" ON estoque_venda_itens FOR SELECT USING (true);
-CREATE POLICY "Permitir gravação para todos" ON estoque_venda_itens FOR ALL USING (true);
-
+-- Execute a migração de permissões do portal para configurar o acesso administrativo.
 -- 6. Função RPC para Exclusão de Evento com Estorno de Estoque
 CREATE OR REPLACE FUNCTION delete_stock_event(p_event_id UUID, p_restore_stock BOOLEAN DEFAULT TRUE)
 RETURNS VOID AS $$
@@ -310,7 +285,7 @@ BEGIN
 
     DELETE FROM estoque_eventos WHERE id = p_event_id;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;`;
+$$ LANGUAGE plpgsql SECURITY INVOKER;`;
 
   // -------------------------------------------------------------
   // CORE SYNC & LOCALSTORAGE LOGIC

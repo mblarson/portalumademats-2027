@@ -34,7 +34,7 @@ const BibleAdmin: React.FC = () => {
     const [showNewAnnouncementModal, setShowNewAnnouncementModal] = useState(false);
     const [isAnnouncementSaving, setIsAnnouncementSaving] = useState(false);
     const [isUsingAnnouncementFallback, setIsUsingAnnouncementFallback] = useState(false);
-    const [newAnnouncement, setNewAnnouncement] = useState({ title: '', content: '', type: 'info', is_active: true, user_name: '' });
+    const [newAnnouncement, setNewAnnouncement] = useState({ title: '', content: '', type: 'info', is_active: true, user_name: '', recipient_id: '' });
     const [recipientSearch, setRecipientSearch] = useState('');
     const [expandedAnnouncementUsers, setExpandedAnnouncementUsers] = useState<Record<string, boolean>>({});
     const [copiedSql, setCopiedSql] = useState(false);
@@ -146,17 +146,19 @@ const BibleAdmin: React.FC = () => {
                 setAnnouncements(updatedList);
                 localStorage.setItem('umademats_bible_announcements', JSON.stringify(updatedList));
                 setShowNewAnnouncementModal(false);
-                setNewAnnouncement({ title: '', content: '', type: 'info', is_active: true, user_name: '' });
+                setNewAnnouncement({ title: '', content: '', type: 'info', is_active: true, user_name: '', recipient_id: '' });
                 setRecipientSearch('');
             } else {
-                const { error } = await supabase
-                    .from('bible_announcements')
-                    .insert([newAnnouncement]);
+                let { error } = await supabase.from('bible_announcements').insert([newAnnouncement]);
+                if (error?.code === 'PGRST204' && error.message.includes('recipient_id')) {
+                    const {recipient_id, ...legacy} = newAnnouncement;
+                    ({error} = await supabase.from('bible_announcements').insert([legacy]));
+                }
                 
                 if (error) throw error;
                 await fetchAnnouncements();
                 setShowNewAnnouncementModal(false);
-                setNewAnnouncement({ title: '', content: '', type: 'info', is_active: true, user_name: '' });
+                setNewAnnouncement({ title: '', content: '', type: 'info', is_active: true, user_name: '', recipient_id: '' });
                 setRecipientSearch('');
             }
         } catch (e: any) {
@@ -246,27 +248,7 @@ ALTER TABLE public.bible_announcements ALTER COLUMN user_name SET NOT NULL;
 
 
 -- ==========================================================
--- OPÇÃO 2: SE DESEJA RECRIAR A TABELA DO ZERO (DELETA OS AVISOS ANTERIORES)
--- ==========================================================
-DROP TABLE IF EXISTS public.bible_announcements;
-
-CREATE TABLE public.bible_announcements (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    created_at TIMESTAMPTZ DEFAULT now(),
-    title TEXT NOT NULL,
-    content TEXT NOT NULL,
-    type TEXT NOT NULL DEFAULT 'info', -- 'info', 'warning', 'success', 'important'
-    is_active BOOLEAN NOT NULL DEFAULT true,
-    user_name TEXT NOT NULL, -- Destinatário obrigatório do aviso (Leitor)
-    last_acknowledged_at TIMESTAMPTZ NULL -- Última confirmação do aviso (ENTENDI)
-);
-
--- Habilitar Row Level Security (RLS)
-ALTER TABLE public.bible_announcements ENABLE ROW LEVEL SECURITY;
-
--- Criar Políticas de Acesso Público/Admin
-CREATE POLICY "Leitura pública de avisos" ON public.bible_announcements FOR SELECT USING (true);
-CREATE POLICY "Controle administrativo de avisos" ON public.bible_announcements FOR ALL USING (true);`;
+-- Consulte as políticas de acesso na migração de permissões do portal.`;
         
         navigator.clipboard.writeText(sql);
         setCopiedSql(true);
@@ -290,7 +272,7 @@ CREATE POLICY "Controle administrativo de avisos" ON public.bible_announcements 
                 // 2. Buscar os registros para carregar estatísticas, rankings e lista "Em Chamas"
                 const { data, error } = await supabase
                     .from('user_progress')
-                    .select('user_name, reading_item_id, created_at')
+                    .select('user_id, user_name, reading_item_id, created_at')
                     .order('created_at', { ascending: false });
                 
                 if (error) throw error;
@@ -708,7 +690,7 @@ CREATE POLICY "Controle administrativo de avisos" ON public.bible_announcements 
                                             </div>
                                             <button 
                                                 type="button"
-                                                onClick={() => setNewAnnouncement(prev => ({ ...prev, user_name: '' }))}
+                                                onClick={() => setNewAnnouncement(prev => ({ ...prev, user_name: '', recipient_id: '' }))}
                                                 className="text-[10px] uppercase font-bold text-red-400 hover:text-red-300 transition-colors"
                                             >
                                                 Trocar
@@ -727,21 +709,21 @@ CREATE POLICY "Controle administrativo de avisos" ON public.bible_announcements 
                                                 {userStats.length === 0 ? (
                                                     <div className="p-3 text-center text-[10px] uppercase font-bold text-white/30 tracking-widest">Nenhum leitor registrado no progresso</div>
                                                 ) : (
-                                                    userStats
-                                                        .map(([name]) => name)
-                                                        .filter(name => name.toLowerCase().includes(recipientSearch.toLowerCase()))
-                                                        .map((name) => {
+                                                    Array.from(new Map<string,string>(progressData.filter(p=>p.user_id && p.user_name)
+                                                        .map(p=>[p.user_id,p.user_name] as [string,string])).entries())
+                                                        .filter(([,name]) => name.toLowerCase().includes(recipientSearch.toLowerCase()))
+                                                        .map(([readerId,name]) => {
                                                             const isEmail = name.includes('@');
                                                             const dispName = isEmail ? name.split('@')[0] : name;
                                                             return (
                                                                 <button
-                                                                    key={name}
+                                                                    key={readerId}
                                                                     type="button"
-                                                                    onClick={() => setNewAnnouncement(prev => ({ ...prev, user_name: name }))}
+                                                                    onClick={() => setNewAnnouncement(prev => ({ ...prev, user_name: name, recipient_id: readerId }))}
                                                                     className="w-full p-2.5 text-left text-xs uppercase hover:bg-white/5 font-bold tracking-wide text-white/70 hover:text-white flex items-center justify-between transition-colors"
                                                                 >
                                                                     <div>
-                                                                        <span>{dispName}</span>
+                                                                        <span>{dispName} · {readerId.slice(0,6)}</span>
                                                                         {isEmail && <span className="block text-[9px] text-white/30 lowercase font-medium">{name}</span>}
                                                                     </div>
                                                                     <Plus size={12} className="text-white/20" />
@@ -1095,7 +1077,11 @@ const LideraAdmin: React.FC = () => {
         setIsUploading(true); setRlsError(null);
         try {
             const fileExt = file.name.split('.').pop();
-            const fileName = `cover-${Date.now()}.${fileExt}`;
+            const reservation = await fetch('/api/admin-session/cover', {
+                method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({extension:fileExt})
+            });
+            if (!reservation.ok) throw new Error('Confira o formato da imagem e a sessão do Admin.');
+            const {path:fileName} = await reservation.json();
             const { error: uploadError } = await supabase.storage.from('lider_covers').upload(fileName, file);
             if (uploadError) {
                 if (uploadError.message.toLowerCase().includes('rls') || uploadError.message.toLowerCase().includes('policy')) setRlsError("RLS_ERROR");

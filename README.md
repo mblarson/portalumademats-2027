@@ -8,7 +8,7 @@ Use Node.js 22 ou 24. Execute `npm ci` e `npm run dev`. Abra http://localhost:30
 
 ## Configuração
 
-Para /admin e /estoque, consulte portal_admin_password no Supabase Vault (mínimo de 16 caracteres). A migração portal_admin_vault_session gera a senha inicial. Alterá-la invalida as sessões. Mantenha PORTAL_PRESENCE_PASSWORD no servidor para o contador de presença.
+Para /admin e /estoque, consulte portal_admin_password no Supabase Vault (mínimo de 12 caracteres). A migração portal_admin_vault_session gera a senha inicial. Alterá-la invalida as sessões. Mantenha PORTAL_PRESENCE_PASSWORD no servidor para o contador de presença.
 
 O cliente em `lib/supabaseClient.ts` mantém a URL e a chave pública anônima do Supabase original. O banco é compartilhado com o portal anterior. Antes de liberar o acesso em produção, revise as políticas RLS e as permissões no Supabase. As verificações de interface não protegem o banco. Autorize a nova URL de retorno no Supabase para o login Google.
 
