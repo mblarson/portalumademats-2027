@@ -1,88 +1,40 @@
-
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import type { PageType } from '../App';
 
-// ID do Google Analytics (ex: 'G-XXXXXXXXXX')
-const GA_MEASUREMENT_ID = 'G-XXXXXXXXXX'; 
-
-export const useSiteAnalytics = () => {
-  useEffect(() => {
-    const trackVisit = async () => {
-      try {
-        const hasVisitedSession = typeof window !== 'undefined' ? sessionStorage.getItem('umademats_visited') : null;
-        
-        if (!hasVisitedSession) {
-          // Timeout e try-catch para evitar "Failed to fetch" de travar o app
-          const { error } = await supabase.from('site_visits').insert({
-            page: window.location.pathname
-          });
-          
-          if (!error) {
-            sessionStorage.setItem('umademats_visited', 'true');
-          }
-        }
-      } catch (error) {
-        // Falha silenciosa para evitar erros de console em ambientes restritos
-      }
-
-      // Injetar Google Analytics
-      try {
-        if (GA_MEASUREMENT_ID && !window.dataLayer && typeof window !== 'undefined') {
-            const script = document.createElement('script');
-            script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
-            script.async = true;
-            document.head.appendChild(script);
-
-            window.dataLayer = window.dataLayer || [];
-            function gtag(...args: any[]) { window.dataLayer.push(args); }
-            gtag('js', new Date());
-            gtag('config', GA_MEASUREMENT_ID);
-        }
-      } catch (e) {}
-    };
-
-    trackVisit();
-  }, []);
+const routes: Partial<Record<PageType,string>> = {
+  home:'/', lidera:'/lideraumademats', bible:'/biblia', missao:'/missao',
+  shirt_request:'/pedircamiseta', tshirt_order:'/camisetas'
 };
 
-export const useAnalyticsDashboard = () => {
-  const [stats, setStats] = useState({
-    last24h: 0, last7d: 0, last30d: 0, total: 0, loading: true
-  });
+function classifySource() {
+  const campaign = new URLSearchParams(location.search).get('utm_source')?.toLowerCase();
+  const host = document.referrer ? new URL(document.referrer).hostname : '';
+  if (campaign === 'instagram' || /(^|\.)instagram\.com$/.test(host)) return 'Instagram';
+  if (campaign === 'whatsapp' || /(^|\.)(whatsapp\.com|wa\.me)$/.test(host)) return 'WhatsApp';
+  if (campaign === 'facebook' || /(^|\.)facebook\.com$/.test(host)) return 'Facebook';
+  if (campaign === 'google' || /(^|\.)google\.com(\.br)?$/.test(host)) return 'Google';
+  if (host === location.hostname) return 'Interno';
+  return host ? 'Outro site' : 'Direto / desconhecido';
+}
 
+// One entry per tab, as in the original counter. Never store raw URLs or identifiers.
+export function useSiteAnalytics(page:PageType) {
   useEffect(() => {
-    const fetchStats = async () => {
+    const path = routes[page];
+    const key = 'umademats_visited';
+    if (!path || navigator.doNotTrack === '1' || window.self !== window.top ||
+        /^\/(admin|estoque)(\/|$)/i.test(location.pathname)) return;
+    async function track() {
       try {
-        const getDateAgo = (days: number) => {
-          const d = new Date();
-          d.setDate(d.getDate() - days);
-          return d.toISOString();
-        };
-
-        const [r24, r7, r30, rTot] = await Promise.all([
-          supabase.from('site_visits').select('*', { count: 'exact', head: true }).gt('created_at', getDateAgo(1)),
-          supabase.from('site_visits').select('*', { count: 'exact', head: true }).gt('created_at', getDateAgo(7)),
-          supabase.from('site_visits').select('*', { count: 'exact', head: true }).gt('created_at', getDateAgo(30)),
-          supabase.from('site_visits').select('*', { count: 'exact', head: true })
-        ]);
-
-        setStats({
-          last24h: r24?.count ?? 0,
-          last7d: r7?.count ?? 0,
-          last30d: r30?.count ?? 0,
-          total: rTot?.count ?? 0,
-          loading: false
-        });
-      } catch (error) {
-        setStats(prev => ({ ...prev, loading: false }));
-      }
-    };
-    fetchStats();
-  }, []);
-
-  return stats;
-};
-
-declare global {
-  interface Window { dataLayer: any[]; }
+        if (sessionStorage.getItem(key)) return;
+        const entry_source = classifySource();
+        const entry_device = innerWidth < 768 ? 'Celular' : innerWidth < 1024 ? 'Tablet' : 'Computador';
+        sessionStorage.setItem(key,'true');
+        const {error} = await supabase.from('site_visits').insert({page:path,entry_device,entry_source});
+        if (error) sessionStorage.removeItem(key);
+      } catch { /* Storage or tracking may be blocked. Do not interrupt navigation. */ }
+    }
+    void track();
+  }, [page]);
 }

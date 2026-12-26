@@ -12,7 +12,9 @@ export const config = {api:{bodyParser:{sizeLimit:'4mb'}}};
 export default async function handler(req:NextApiRequest,res:NextApiResponse) {
   res.setHeader('Cache-Control','private, no-store');
   const {table} = req.query;
-  if(typeof table!=='string'||!tables.has(table)) return res.status(404).end();
+  const report = table === 'visit_report';
+  if(report && req.method !== 'GET') return res.status(405).end();
+  if(typeof table!=='string'||(!report && !tables.has(table))) return res.status(404).end();
   if(!['GET','HEAD','POST','DELETE','PATCH'].includes(req.method || '')) return res.status(405).end();
   if(req.headers['sec-fetch-site'] && req.headers['sec-fetch-site']!=='same-origin') return res.status(403).end();
   const credential=req.cookies.umademats_admin;
@@ -21,11 +23,11 @@ export default async function handler(req:NextApiRequest,res:NextApiResponse) {
   if(error||data!=='ok') return res.status(error?503:401).end();
 
   // Never forward cookies, client-supplied auth or arbitrary destinations.
-  const url=new URL('/rest/v1/'+table,SUPABASE_URL);
-  url.search=new URL(req.url!, 'http://localhost').search;
+  const url=new URL('/rest/v1/'+(report ? 'rpc/portal_access_report' : table),SUPABASE_URL);
+  if(!report) url.search=new URL(req.url!, 'http://localhost').search;
   const headers=new Headers({apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+SUPABASE_ANON_KEY,
     'x-portal-admin':credential,'Content-Type':'application/json'});
-  for(const key of ['accept','prefer','range','range-unit']) {
+  if(!report) for(const key of ['accept','prefer','range','range-unit']) {
     const value=req.headers[key];
     if(typeof value==='string') headers.set(key,value);
   }

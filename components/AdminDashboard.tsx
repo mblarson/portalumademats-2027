@@ -4,7 +4,7 @@ import {ArrowUpRight,LogOut} from 'lucide-react';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BarChart3, Clock, Calendar, Users, ArrowLeft, Lock, Layout, Save, RotateCcw, ChevronDown, ChevronRight, Activity, RefreshCw, Presentation, List, PieChart, User, Menu, X, BookOpen, Trophy, Flame, AlertCircle, Database, ChevronUp, MapPin, ClipboardList, GraduationCap, Plus, Trash2, Globe, Eye, Image as ImageIcon, Upload, Terminal, CheckCircle2, Building2, Type, LayoutGrid, Phone, Search, Filter, ShoppingBag, Megaphone, Bell, Palette } from 'lucide-react';
-import { useAnalyticsDashboard } from '../hooks/useSiteAnalytics';
+import { AccessDashboard } from './AccessDashboard';
 import { useSiteConfig, SiteConfig, DEFAULT_SITE_CONFIG } from '../hooks/useSiteConfig';
 import { useKeepalive } from '../hooks/useKeepalive';
 import { HeroSection } from './HeroSection';
@@ -1289,17 +1289,6 @@ const LideraAdmin: React.FC = () => {
     );
 };
 
-const StatCard: React.FC<{ title: string; value: number | string; icon: React.ReactNode; color: string; loading?: boolean }> = ({ title, value, icon, color, loading }) => (
-    <div className={`bg-[#1a1a1a] border border-white/10 rounded-3xl p-6 relative overflow-hidden group transition-colors border-white/5`}>
-      <div className={`absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity`} style={{ color }}>{icon}</div>
-      <div className="relative z-10">
-        <div className="w-10 h-10 rounded-full flex items-center justify-center mb-4 bg-white/5" style={{ color }}>{icon}</div>
-        <h3 className="text-white/50 text-xs font-sans font-bold uppercase tracking-widest mb-1">{title}</h3>
-        {loading ? <div className="h-10 w-24 bg-white/10 rounded animate-pulse" /> : <div className="text-4xl font-display text-white">{value}</div>}
-      </div>
-    </div>
-);
-
 const ColumnLayout: React.FC<{ items: { label: string; value: string | number; onClick?: () => void }[]; accentColor: string }> = ({ items, accentColor }) => {
     const chunkedItems = useMemo(() => {
         const chunks = [];
@@ -2034,7 +2023,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = props => (
 );
 
 function Workspace({onBack,onNavigate,exit}:AdminDashboardProps & {exit:()=>void}) {
-  const stats = useAnalyticsDashboard();
   const { config, saveConfig } = useSiteConfig();
   const [draftConfig, setDraftConfig] = useState<SiteConfig>(config);
   const [activeTab, setActiveTab] = useState<'analytics' | 'builder' | 'keepalive' | 'presence' | 'bible' | 'lidera' | 'shirt_requests'>('analytics');
@@ -2071,7 +2059,7 @@ function Workspace({onBack,onNavigate,exit}:AdminDashboardProps & {exit:()=>void
   if (adminView === 'presence') return <PresenceCounter onBack={() => setAdminView('menu')} />;
   if (adminView === 'estoque') return <EstoqueUmadematsAdmin onBack={() => setAdminView('menu')} />;
   const TABS = [
-    { id: 'analytics', label: 'Analytics', icon: BarChart3, color: 'bg-white', textColor: 'text-black' },
+    { id: 'analytics', label: 'Acessos', icon: BarChart3, color: 'bg-white', textColor: 'text-black' },
     { id: 'lidera', label: 'Lidera UMADEMATS', icon: GraduationCap, color: 'bg-brand-neon', textColor: 'text-black' },
     { id: 'shirt_requests', label: 'Pedidos Camisetas', icon: ClipboardList, color: 'bg-brand-neon', textColor: 'text-black' },
     { id: 'bible', label: 'Leitura Bíblica', icon: BookOpen, color: 'bg-brand-purple', textColor: 'text-white' },
@@ -2096,22 +2084,12 @@ function Workspace({onBack,onNavigate,exit}:AdminDashboardProps & {exit:()=>void
           </nav>
         </aside>
         <main key={activeTab}>
-          {activeTab === "analytics" && <h1>{currentTab.label}</h1>}
+          {activeTab === 'analytics' && <AccessDashboard />}
           {activeTab === 'presence' && <PresenceControl />}
           {activeTab === 'shirt_requests' && <ShirtRequestsAdmin />}
           {activeTab === 'lidera' && <LideraAdmin />}
           {activeTab === 'bible' && <BibleAdmin />}
           {activeTab === 'keepalive' && <KeepaliveAdmin />}
-          {activeTab === 'analytics' && (
-            <div className="max-w-6xl mx-auto space-y-8">
-               <div className="adm-stats">
-                  <StatCard title="Total de Visitas" value={stats.total} icon={<Users />} color="#ccff00" loading={stats.loading} />
-                  <StatCard title="Últimos 30 dias" value={stats.last30d} icon={<Calendar />} color="#22d3ee" loading={stats.loading} />
-                  <StatCard title="Últimos 7 dias" value={stats.last7d} icon={<Clock />} color="#a78bfa" loading={stats.loading} />
-                  <StatCard title="Últimas 24 horas" value={stats.last24h} icon={<BarChart3 />} color="#3b82f6" loading={stats.loading} />
-               </div>
-            </div>
-          )}
           {activeTab === 'builder' && (
              <div className="w-full h-full flex flex-col md:flex-row gap-6 relative">
                 {activeTab === 'builder' && (

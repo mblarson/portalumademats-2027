@@ -35,7 +35,7 @@ const LoadingFallback = () => (
 export type PageType = 'home' | 'bible' | 'admin' | 'lidera' | 'shirt_request' | 'tshirt_order' | 'sulamita' | 'gilmarfiuza' | 'missao' | 'estoque';
 
 export default function App() {
-  useSiteAnalytics();
+
   const { config, loading, saveConfig } = useSiteConfig();
 
   const systemTheme = config.system_theme || 'default';
@@ -164,6 +164,8 @@ export default function App() {
     return 'home';
   });
   
+  useSiteAnalytics(currentPage);
+
   useEffect(() => {
     // Disable automatic browser scroll restoration to prevent jumping
     if ('scrollRestoration' in window.history) {
