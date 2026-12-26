@@ -2,72 +2,136 @@ import { Declaration } from './Declaration';
 import { Grain } from './Grain';
 
 import React from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+
 import { ShopWave } from './ShopWave';
 
 interface Product {
   id: string;
   name: string;
-  wide?: boolean;
 }
 
 const PRODUCTS: Product[] = [
-  {id:'bone', name:'Boné Umademats', wide:true},
-  {id:'6', name:'Sou da Bleia • Marrom', wide:true},
-  {id:'7', name:'Sou da Bleia • Azul-marinho', wide:true},
+  {id:'bone', name:'Boné Umademats'},
+  {id:'6', name:'Sou da Bleia • Marrom'},
+  {id:'7', name:'Sou da Bleia • Azul-marinho'},
 ];
 
 function ProductImage({product}: {product:Product}) {
   return <img src={'/loja/'+product.id+'.webp'} alt={product.name} loading="lazy" />;
 }
 
-// Double the items to ensure seamless loop
-const DUPLICATED_PRODUCTS = [...PRODUCTS, ...PRODUCTS];
-
 interface StoreSectionProps {
   theme?: 'default' | 'copa';
 }
 
-function ProductStack() {
+export const StoreSection: React.FC<StoreSectionProps> = () => {
   const track = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
     const root = track.current!;
     const stage = root.firstElementChild as HTMLElement;
-    const cards = Array.from(root.querySelectorAll<HTMLElement>('figure'));
-    let frame = 0, previous = -1, active = false;
-    const update = () => {
-      frame = 0;
-      const stageHeight = stage.offsetHeight;
-      const distance = root.offsetHeight - stageHeight;
-      if (distance <= 0) return;
-      const progress = Math.min(1, Math.max(0, -root.getBoundingClientRect().top / distance));
-      const position = Math.max(0, Math.min(cards.length - 1, progress * (cards.length - 0.5) - 0.25));
-      if (position === previous) return;
-      previous = position;
-      cards.forEach((card, index) => {
-        const delta = index - position;
+    const deck = root.querySelector<HTMLElement>('.shop-products')!;
+    const cards = Array.from(deck.querySelectorAll('figure'));
+    const desktop = matchMedia('(min-width: 768px)');
+    let lastY = window.scrollY, target = lastY, lastTime = performance.now();
+    let frame = 0, gestureUntil = 0;
+
+    function render(progress: number) {
+      // Reserve part of each step for viewing the product while it is stationary.
+      const step = progress * cards.length;
+      const index = Math.floor(step);
+      const position = Math.min(cards.length - 1, index + Math.max(0, (step - index - .42) / .58));
+      if (desktop.matches) {
+        const travel = Math.max(0, deck.scrollWidth - stage.clientWidth);
+        deck.style.transform = `translate3d(${-travel * position / (cards.length - 1)}px,0,0)`;
+        return;
+      }
+      const height = stage.offsetHeight;
+      cards.forEach((card, i) => {
+        const delta = i - position;
         const rise = Math.min(1, Math.max(0, delta));
-        const depth = Math.min(3, Math.max(0, -delta));
-        const angle = (index % 2 ? 1 : -1) * (2 + depth * 2.5 + rise * 10);
-        card.style.transform = `translate3d(0, ${rise * stageHeight - depth * 7}px, 0) rotate(${angle}deg) scale(${1 - depth * .025})`;
+        const depth = Math.max(0, -delta);
+        const angle = (i % 2 ? 1 : -1) * (2 + depth * 2.5 + rise * 10);
+        card.style.transform = `translate3d(0, ${rise * height - depth * 7}px, 0) rotate(${angle}deg) scale(${1 - depth * .025})`;
       });
-    };
-    const schedule = () => { if (active && !frame) frame = requestAnimationFrame(update); };
-    const observer = new ResizeObserver(() => { previous = -1; schedule(); });
-    const visibility = new IntersectionObserver(([entry]) => {
-      active = entry.isIntersecting;
-      schedule();
-    }, {rootMargin:'180px'});
-    visibility.observe(root);
-    observer.observe(stage);
-    observer.observe(root);
-    window.addEventListener('scroll', schedule, {passive:true});
-    update();
-    return () => {
-      window.removeEventListener('scroll', schedule);
-      visibility.disconnect();
-      observer.disconnect();
+    }
+
+    function stop() {
       cancelAnimationFrame(frame);
+      frame = gestureUntil = 0;
+      target = lastY = window.scrollY;
+    }
+
+    function update() {
+      const now = performance.now();
+      const y = window.scrollY;
+      const delta = y - lastY;
+      const start = Math.round(y + root.getBoundingClientRect().top);
+      const distance = root.offsetHeight - stage.offsetHeight;
+      const end = start + distance;
+      const elapsed = Math.min(40, now - lastTime);
+      lastTime = now;
+      // Queue only downward gestures inside the sticky range. Discard excess
+      // momentum at its end. Reverse scrolling and navigation cancel immediately.
+      if (distance > 0 && lastY < end && y >= start && delta >= 0 &&
+          (frame || now < gestureUntil)) {
+        target = Math.min(end, Math.max(lastY, target) + delta);
+        const limit = Math.max(start, lastY) + distance * elapsed / (cards.length * 850);
+        const next = Math.min(target, Math.max(lastY + 1, limit));
+        if (Math.abs(next - y) > .5) window.scrollTo({top:next, behavior:'instant'});
+        if (target - window.scrollY > .5 && !frame) {
+          frame = requestAnimationFrame(tick);
+        }
+      } else if (delta < 0 || y >= start || frame) {
+        stop();
+      }
+      lastY = window.scrollY;
+      if (distance > 0 && lastY >= start - innerHeight && lastY <= end + innerHeight) {
+        render(Math.max(0, Math.min(1, (lastY - start) / distance)));
+      }
+    }
+    function onScroll() {
+      // Ignore the scroll event generated by our own animation frame.
+      if (window.scrollY !== lastY) update();
+    }
+    function tick() {
+      frame = 0;
+      gestureUntil = performance.now() + 150;
+      update();
+    }
+    function gesture() { gestureUntil = performance.now() + 1200; }
+    function wheel(event: WheelEvent) {
+      if (event.deltaY > 0) gesture();
+      else if (event.deltaY < 0) stop();
+    }
+    let width = 0;
+    function resize() {
+      // The mobile address bar can change stage height during a swipe.
+      if (width === root.clientWidth && frame && root.offsetHeight > stage.offsetHeight) return;
+      width = root.clientWidth;
+      deck.style.transform = '';
+      cards.forEach(card => card.style.transform = '');
+      stop();
+      update();
+    }
+    const observer = new ResizeObserver(resize);
+    observer.observe(root);
+    observer.observe(stage);
+    window.addEventListener('wheel', wheel, {passive:true});
+    window.addEventListener('touchstart', stop, {passive:true});
+    window.addEventListener('touchmove', gesture, {passive:true});
+    window.addEventListener('keydown', stop);
+    window.addEventListener('pointerdown', stop);
+    window.addEventListener('scroll', onScroll, {passive:true});
+    resize();
+    return () => {
+      stop();
+      observer.disconnect();
+      window.removeEventListener('wheel', wheel);
+      window.removeEventListener('touchstart', stop);
+      window.removeEventListener('touchmove', gesture);
+      window.removeEventListener('keydown', stop);
+      window.removeEventListener('pointerdown', stop);
+      window.removeEventListener('scroll', onScroll);
     };
   }, []);
   return <div ref={track} className="shop-track" style={{"--slides":PRODUCTS.length} as React.CSSProperties}>
@@ -75,49 +139,12 @@ function ProductStack() {
       <Grain />
       <ShopWave />
       <Declaration shop />
-      <div className="shop-deck">
-        {PRODUCTS.map(product => <figure key={product.id} className={product.wide ? "wide-product" : undefined}>
+      <div className="shop-products shop-deck shop-belt">
+        {PRODUCTS.map(product => <figure key={product.id} className="wide-product">
           <ProductImage product={product} />
           <figcaption>{product.name}</figcaption>
         </figure>)}
       </div>
     </div>
   </div>;
-}
-
-export const StoreSection: React.FC<StoreSectionProps> = () => {
-  const reduced = useReducedMotion();
-  const [mobile, setMobile] = React.useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
-  React.useEffect(() => {
-    const query = matchMedia('(max-width: 767px)');
-    const sync = () => setMobile(query.matches);
-    query.addEventListener('change', sync);
-    return () => query.removeEventListener('change', sync);
-  }, []);
-  if (mobile) return <ProductStack />;
-
-  return (
-    <section>
-      <Grain />
-      <ShopWave />
-      <Declaration shop />
-      <div className="shop-loop">
-        <motion.div className="shop-belt"
-          initial={{x:'0%'}} whileInView={{x:reduced ? '0%' : ['0%', '-50%']}}
-          viewport={{once:true}}
-          transition={{delay:1.5,duration:PRODUCTS.length*7,repeat:Infinity,ease:'linear'}}>
-          {DUPLICATED_PRODUCTS.map((product,idx) => (
-            <motion.figure initial={reduced ? false : {opacity:0, y:48}}
-              whileInView={{opacity:1,y:0}} viewport={{once:true}}
-              transition={{duration:.55, delay:idx < PRODUCTS.length ? idx * .32 : 0, ease:'easeOut'}}
-              key={idx} aria-hidden={idx>=PRODUCTS.length}
-              className={'flex-shrink-0 '+(product.wide?'wide-product':'')}>
-              <ProductImage product={product} />
-              <figcaption>{product.name}</figcaption>
-            </motion.figure>
-          ))}
-        </motion.div>
-      </div>
-    </section>
-  );
 };

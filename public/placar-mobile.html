@@ -1,0 +1,32 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Placar UMADEMATS · Prévia mobile</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#020617;color:#f8fafc;display:grid;place-content:center;height:100dvh;gap:14px;font:14px system-ui}
+nav{display:flex;justify-content:space-between;align-items:center}button{cursor:pointer;background:#a78bfa33;color:inherit;border:0;border-radius:24px;padding:10px 14px;font:inherit}button[aria-pressed=true]{background:#c6ff00;color:#020617}
+iframe{border:0;width:390px;height:min(844px,calc(100dvh - 96px));border-radius:24px;box-shadow:0 0 0 6px #a78bfa,0 15px 55px #0006;background:#020617}
+@media(max-width:600px){nav{display:none}iframe{width:100vw!important;height:100dvh;border-radius:0;box-shadow:none}}
+</style>
+<nav aria-label="Largura da tela"><strong>UMADEMATS</strong><button>360 px</button><button aria-pressed="true">390 px</button><button>430 px</button></nav>
+<iframe src="/" title="Portal UMADEMATS"></iframe><script>
+const portal = document.querySelector('iframe');
+portal.addEventListener('load', () => {
+  const doc = portal.contentDocument;
+  const showCards = () => {
+    const section = doc.querySelector('#action-section');
+    if (!section) return false;
+    requestAnimationFrame(() => {
+      const win = portal.contentWindow;
+      if (win.innerWidth < 768 && section.classList.contains('video-dock')) {
+        win.scrollTo({top:parseFloat(getComputedStyle(section).getPropertyValue('--dock-length')) * win.innerHeight / 100 + 2,behavior:'instant'});
+      } else section.scrollIntoView({block:'start',behavior:'instant'});
+    });
+    return true;
+  };
+  if (!showCards()) {
+    const observer = new MutationObserver(() => { if (showCards()) observer.disconnect() });
+    observer.observe(doc.body,{subtree:true,childList:true});
+    setTimeout(()=>observer.disconnect(),15000);
+  }
+}, {once:true});
+</script>
+
+<script>const buttons=document.querySelectorAll('button');for(const b of buttons)b.onclick=()=>{document.querySelector('iframe').style.width=parseInt(b.textContent)+'px';for(const item of buttons)item.setAttribute('aria-pressed',String(item===b))}</script></html>

@@ -12,6 +12,8 @@ function Wheel({x}: {x:number}) {
   </g>;
 }
 
+const scoreboardText = 'ASSEMBLEIA DE DEUS MATO GROSSO DO SUL';
+
 export function SkateReveal() {
   const scene = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -33,6 +35,12 @@ export function SkateReveal() {
           <path d="M103 30H116M123 30H136M143 30H149" stroke="#22d3ee" strokeWidth="3"/>
           <Wheel x={62}/><Wheel x={183}/>
         </svg>
+      </div>
+    </div>
+    <div className="pitch-score">
+      <div className="score-loop">
+        <span>{scoreboardText}</span>
+        <span aria-hidden="true">{scoreboardText}</span>
       </div>
     </div>
     <Declaration />
