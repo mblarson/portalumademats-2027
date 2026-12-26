@@ -1,4 +1,5 @@
 
+import { useInstallPortal } from './InstallPortal';
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -269,6 +270,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
   });
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const installPortal = useInstallPortal(isMenuOpen);
   useEffect(() => {
     if (!mobileCover || !isMenuOpen) return;
     const dismiss = (event: KeyboardEvent) => {
@@ -725,6 +727,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
                                 <ArrowRight className="text-white/30 group-hover:text-[#EA7100] group-hover:translate-x-1" />
                             </motion.button>
                         ))}
+                        {installPortal}
                     </div>
                 </motion.div>
             )}

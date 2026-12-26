@@ -609,3 +609,9 @@ html:has(.route-options[open]){overflow:hidden}
  .shop-track,.shop-stage{position:relative;height:auto}
  .shop-products{transform:none!important;flex-wrap:wrap;width:100%;justify-content:center;padding-block:3vw}
 }
+
+.portal-install{margin:18px auto 0;color:var(--ink);max-width:360px}
+.portal-install button{display:flex;align-items:center;gap:10px;margin:auto;background:var(--ink);color:var(--lime);border-radius:14px;font:700 16px Satoshi,sans-serif;padding:13px 20px}
+.portal-install p{font:700 16px/1.4 Satoshi,sans-serif;margin-top:14px}
+@media(max-width:767px){.portal-install{margin-left:0}.portal-install button{margin:0}}
+@media(min-width:768px){.portal-menu{justify-content:safe center}}

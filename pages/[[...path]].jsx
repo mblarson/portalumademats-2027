@@ -1,3 +1,4 @@
+import {useEffect} from 'react'
 import dynamic from 'next/dynamic'
 import Head from 'next/head'
 const Portal = dynamic(()=>import('../App'),{ssr:false})
@@ -5,9 +6,22 @@ const description = 'Portal oficial da UMADEMATS 2027 • Jubileu de Ouro. Acess
 const shareImage = `https://${process.env.PORTAL_PUBLIC_HOST}/umademats-whatsapp.png`
 
 export default function Home(){
+  useEffect(()=>{
+    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js', {scope:'/',updateViaCache:'none'})
+        .catch(()=>console.warn('Instalação do portal indisponível neste navegador.'))
+    }
+  },[])
   return <><Head><title>UMADEMATS - Portal</title>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64"/>
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"/>
+    <link rel="manifest" href="/manifest.webmanifest"/>
+    <meta name="theme-color" content="#071b10"/>
+    <meta name="mobile-web-app-capable" content="yes"/>
+    <meta name="apple-mobile-web-app-capable" content="yes"/>
+    <meta name="apple-mobile-web-app-title" content="UMADEMATS"/>
+    <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>
     <meta name="description" content={description}/>
     <meta property="og:type" content="website"/>
