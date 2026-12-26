@@ -29,9 +29,8 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
   React.useLayoutEffect(() => {
     const root = track.current!;
     const stage = root.firstElementChild as HTMLElement;
-    const deck = root.querySelector<HTMLElement>(".shop-products")!;
+    const deck = root.querySelector<HTMLElement>('.shop-products')!;
     const cards = Array.from(deck.querySelectorAll('figure'));
-    const channels = root.querySelectorAll('button');
     const desktop = matchMedia('(min-width: 768px)');
     let lastY = window.scrollY, target = lastY, lastTime = performance.now();
     let frame = 0, gestureUntil = 0;
@@ -41,18 +40,18 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
       const step = progress * cards.length;
       const index = Math.floor(step);
       const position = Math.min(cards.length - 1, index + Math.max(0, (step - index - .42) / .58));
-      // The cabinet stays still. Move exactly one screen for each product.
-      const horizontal = desktop.matches;
+      if (desktop.matches) {
+        const travel = Math.max(0, deck.scrollWidth - stage.clientWidth);
+        deck.style.transform = `translate3d(${-travel * position / (cards.length - 1)}px,0,0)`;
+        return;
+      }
+      const height = stage.offsetHeight;
       cards.forEach((card, i) => {
-        const offset = (i - position) * 100;
-        card.style.transform = horizontal
-          ? `translate3d(${offset}%,0,0)`
-          : `translate3d(0,${Math.max(0, offset)}%,0)`;
-      });
-      const channel = Math.round(position);
-      channels.forEach((button,i) => {
-        const current = String(i === channel);
-        if (button.getAttribute('aria-pressed') !== current) button.setAttribute('aria-pressed',current);
+        const delta = i - position;
+        const rise = Math.min(1, Math.max(0, delta));
+        const depth = Math.max(0, -delta);
+        const angle = (i % 2 ? 1 : -1) * (2 + depth * 2.5 + rise * 10);
+        card.style.transform = `translate3d(0, ${rise * height - depth * 7}px, 0) rotate(${angle}deg) scale(${1 - depth * .025})`;
       });
     }
 
@@ -109,6 +108,7 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
       // The mobile address bar can change stage height during a swipe.
       if (width === root.clientWidth && frame && root.offsetHeight > stage.offsetHeight) return;
       width = root.clientWidth;
+      deck.style.transform = '';
       cards.forEach(card => card.style.transform = '');
       stop();
       update();
@@ -134,36 +134,16 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
       window.removeEventListener('scroll', onScroll);
     };
   }, []);
-  function tune(index:number) {
-    const root = track.current!;
-    const distance = root.offsetHeight - (root.firstElementChild as HTMLElement).offsetHeight;
-    window.scrollTo({
-      top:window.scrollY + root.getBoundingClientRect().top + distance * (index + .15) / PRODUCTS.length,
-      behavior:'smooth'
-    });
-  }
-
   return <div ref={track} className="shop-track" style={{"--slides":PRODUCTS.length} as React.CSSProperties}>
     <div className="shop-stage">
       <Grain />
       <ShopWave />
-      <div className="shop-broadcast">
-        <div className="shop-guide">
-          <Declaration shop />
-          <div className="shop-channels" role="group" aria-label="Canais da loja">
-            {PRODUCTS.map((product,i)=><button key={product.id} aria-pressed={i===0}
-              aria-label={`Canal ${i+1} — ${product.name}`} onClick={()=>tune(i)}>0{i+1}</button>)}
-          </div>
-        </div>
-        <div className="shop-tv">
-          <div className="shop-products">
-            {PRODUCTS.map((product,i) => <figure key={product.id}>
-              <span className="tv-number" aria-hidden="true">CH 0{i+1}</span>
-              <ProductImage product={product} />
-              <figcaption>{product.name}</figcaption>
-            </figure>)}
-          </div>
-        </div>
+      <Declaration shop />
+      <div className="shop-products shop-deck shop-belt">
+        {PRODUCTS.map(product => <figure key={product.id} className="wide-product">
+          <ProductImage product={product} />
+          <figcaption>{product.name}</figcaption>
+        </figure>)}
       </div>
     </div>
   </div>;
