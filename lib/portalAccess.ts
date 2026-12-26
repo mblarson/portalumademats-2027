@@ -1,4 +1,4 @@
-export async function verifyPortalAccess(area: 'admin' | 'presence', password: string) {
+export async function verifyPortalAccess(area: 'presence', password: string) {
   try {
     const response = await fetch('/api/portal-access', {
       method: 'POST', headers: {'Content-Type': 'application/json'},

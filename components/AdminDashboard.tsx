@@ -1,4 +1,5 @@
-import { verifyPortalAccess } from '../lib/portalAccess';
+import { AdminAccess, AdminLogo } from './AdminAccess';
+import {ArrowUpRight,LogOut} from 'lucide-react';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -1134,7 +1135,7 @@ const LideraAdmin: React.FC = () => {
             <div className="flex items-center justify-between mb-8">
                 <div className="flex items-center gap-3">
                     <GraduationCap className="text-brand-neon" />
-                    <h2 className="text-2xl font-display uppercase tracking-wider">Lidera UMADEMATS</h2>
+                    <h1 className="text-3xl font-display uppercase text-brand-neon">Lidera UMADEMATS</h1>
                 </div>
                 {activeSubTab === 'data' && (
                     <button 
@@ -2032,47 +2033,29 @@ const Section2ImageUploader: React.FC<Section2ImageUploaderProps> = ({
   );
 };
 
-interface AdminDashboardProps { 
-  onBack: () => void; 
+interface AdminDashboardProps {
+  stock?: boolean;
+  onBack: () => void;
   onNavigate?: (page: any) => void;
   systemTheme?: 'default' | 'copa';
   setSystemTheme?: (theme: 'default' | 'copa') => void;
 }
-export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack, onNavigate, systemTheme = 'default', setSystemTheme }) => {
+export const AdminDashboard: React.FC<AdminDashboardProps> = props => (
+  <AdminAccess onBack={props.onBack}>{exit=>
+    props.stock ? <EstoqueUmadematsAdmin onBack={()=>props.onNavigate?.('admin')}/> :
+      <Workspace {...props} exit={exit}/>
+  }</AdminAccess>
+);
+
+function Workspace({onBack,onNavigate,exit}:AdminDashboardProps & {exit:()=>void}) {
   const stats = useAnalyticsDashboard();
   const { config, saveConfig } = useSiteConfig();
   const [draftConfig, setDraftConfig] = useState<SiteConfig>(config);
   const [activeTab, setActiveTab] = useState<'analytics' | 'builder' | 'keepalive' | 'presence' | 'bible' | 'lidera' | 'shirt_requests'>('analytics');
   
-  const [adminView, setAdminView] = useState<'menu' | 'dashboard' | 'presence' | 'estoque'>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('admin_dashboard_view');
-      if (saved === 'menu' || saved === 'dashboard' || saved === 'presence' || saved === 'estoque') {
-        return saved as any;
-      }
-    }
-    return 'menu';
-  });
-
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('admin_dashboard_authenticated') === 'true';
-    }
-    return false;
-  });
-
-  const [password, setPassword] = useState('');
+  const [adminView,setAdminView]=useState<'menu'|'dashboard'|'presence'|'estoque'>('menu');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [builderSubTab, setBuilderSubTab] = useState<'hero'>('hero');
   const [heroDimensions, setHeroDimensions] = useState({ width: 0, height: 0 });
-
-  useEffect(() => {
-    localStorage.setItem('admin_dashboard_view', adminView);
-  }, [adminView]);
-
-  useEffect(() => {
-    localStorage.setItem('admin_dashboard_authenticated', String(isAuthenticated));
-  }, [isAuthenticated]);
 
   const handleDimensionsDetected = React.useCallback((width: number, height: number) => {
     setHeroDimensions(prev => {
@@ -2082,42 +2065,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack, onNaviga
   }, []);
 
   useEffect(() => { if (config) setDraftConfig({ ...DEFAULT_SITE_CONFIG, ...config }); }, [config]);
-  const handleLogin = async (e: React.FormEvent) => { e.preventDefault(); if (await verifyPortalAccess('admin', password)) setIsAuthenticated(true); else alert('Senha incorreta'); };
-  if (!isAuthenticated) return (
-      <div className="min-h-screen bg-black flex flex-col items-center justify-center p-4">
-         <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="w-full max-w-md bg-[#1a1a1a] border border-white/10 rounded-3xl p-8 text-center shadow-2xl">
-            <div className="w-16 h-16 bg-brand-neon rounded-full flex items-center justify-center mx-auto mb-6"><Lock className="text-black" size={32} /></div>
-            <h2 className="text-2xl font-display text-white mb-2">Gestão Umademats</h2>
-            <form onSubmit={handleLogin} className="flex flex-col gap-4 mt-6">
-               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Senha" className="w-full bg-black border border-white/20 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-neon" />
-               <button type="submit" className="w-full bg-brand-neon text-black font-bold uppercase py-3 rounded-xl hover:bg-brand-neon/80 transition-colors shadow-lg">Acessar</button>
-            </form>
-            <button onClick={onBack} className="mt-6 text-white/30 text-xs hover:text-white uppercase font-bold tracking-widest">Voltar ao Site</button>
-         </motion.div>
-      </div>
-  );
   if (adminView === 'menu') return (
-      <div className="min-h-screen bg-black flex flex-col items-center justify-center p-4 gap-8">
-        <h2 className="text-3xl font-display uppercase text-white tracking-widest">Controle Administrativo</h2>
-        <div className="flex flex-col gap-3 w-full max-w-sm">
-          <button onClick={() => setAdminView('dashboard')} className="w-full bg-[#1a1a1a] border-2 border-white/10 hover:border-brand-neon p-6 rounded-lg text-lg font-bold uppercase text-white transition-all text-center">Gestão Umademats</button>
-          <button onClick={() => {
-            if (onNavigate) {
-              onNavigate('estoque');
-            } else {
-              setAdminView('estoque');
-            }
-          }} className="w-full bg-[#ccff00] hover:bg-[#b5e000] text-black border-2 border-transparent p-6 rounded-lg text-lg font-bold uppercase transition-all text-center flex items-center justify-center gap-2"><ShoppingBag size={22} strokeWidth={2.5} /> Estoque Umademats</button>
-          <button onClick={() => setAdminView('presence')} className="w-full bg-[#1a1a1a] border-2 border-white/10 hover:border-brand-neon p-6 rounded-lg text-lg font-bold uppercase text-white transition-all text-center">Contador de Culto</button>
+    <section className="adm-home">
+      <header className="adm-top">
+        <button onClick={onBack} aria-label="Voltar ao portal"><AdminLogo/></button>
+        <button onClick={exit}>Sair <LogOut size={18}/></button>
+      </header>
+      <div className="adm-content">
+        <h1>Painel <em>Admin</em></h1>
+        <div className="adm-cards">
+          <button onClick={()=>setAdminView('dashboard')}><LayoutGrid/><b>Gestão<br/>UMADEMATS</b><ArrowUpRight/></button>
+          <button onClick={()=>onNavigate?onNavigate('estoque'):setAdminView('estoque')}><ShoppingBag/><b>Estoque<br/>UMADEMATS</b><ArrowUpRight/></button>
+          <button onClick={()=>setAdminView('presence')}><Users/><b>Contador<br/>de culto</b><ArrowUpRight/></button>
         </div>
-        <button onClick={() => {
-          localStorage.removeItem('admin_dashboard_authenticated');
-          localStorage.removeItem('admin_dashboard_view');
-          setIsAuthenticated(false);
-          setAdminView('menu');
-          onBack();
-        }} className="text-white/30 hover:text-white uppercase font-bold text-sm tracking-widest flex items-center gap-2"><ArrowLeft size={16} /> Sair do Painel</button>
+        <button className="adm-return" onClick={onBack}><ArrowLeft size={18}/>Voltar ao portal</button>
       </div>
+    </section>
   );
   if (adminView === 'presence') return <PresenceCounter onBack={() => setAdminView('menu')} />;
   if (adminView === 'estoque') return <EstoqueUmadematsAdmin onBack={() => setAdminView('menu')} />;
@@ -2130,66 +2093,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack, onNaviga
     { id: 'keepalive', label: 'Monitor', icon: Activity, color: 'bg-blue-500', textColor: 'text-white' },
     { id: 'builder', label: 'Config Site', icon: Layout, color: 'bg-white', textColor: 'text-black' }
   ];
-  const currentTab = TABS.find(t => t.id === activeTab) || TABS[0];
+  const currentTab = TABS.find(t=>t.id===activeTab) || TABS[0];
   return (
-    <div className="min-h-screen bg-black flex flex-col h-screen overflow-hidden text-white font-sans">
-      <div className="border-b border-white/10 flex flex-col md:flex-row items-center justify-between bg-[#0f0f0f] shrink-0 z-50">
-         <div className="w-full md:w-auto h-16 flex items-center px-4 md:px-6">
-             <div className="flex items-center gap-4">
-                 <button onClick={() => setAdminView('menu')} className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 text-white/50 hover:text-white transition-colors"><ArrowLeft size={20} /></button>
-                 <div className="h-6 w-px bg-white/10 hidden md:block" />
-                 <h1 className="text-lg font-display uppercase text-white tracking-wide">Gestão <span className="text-brand-neon">UMADEMATS</span></h1>
-             </div>
-         </div>
-      </div>
-      <div className="flex-1 overflow-hidden flex flex-col md:flex-row">
-        <aside className="w-full md:w-80 border-r border-white/10 bg-[#0f0f0f] overflow-visible flex flex-col shrink-0 p-6 gap-2 relative z-40">
-            <h3 className="text-[10px] uppercase font-bold text-white/30 tracking-[0.2em] mb-4 ml-2">Ferramentas</h3>
-            <div className="relative z-50">
-                <button onClick={() => setIsMenuOpen(!isMenuOpen)} className={`w-full rounded-full px-6 py-4 flex items-center justify-between border-2 border-black shadow-[4px_4px_0px_rgba(0,0,0,1)] relative overflow-hidden group transition-all active:scale-95 ${currentTab.color}`}>
-                   <div className="flex items-center gap-3"><currentTab.icon size={20} className={currentTab.textColor} /><span className={`font-display italic text-2xl uppercase tracking-wide ${currentTab.textColor}`}>{currentTab.label}</span></div>
-                   <div className="z-10 w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-full transition-colors group-hover:bg-black/10">{isMenuOpen ? <X className={currentTab.textColor} size={18} /> : <Menu className={currentTab.textColor} size={18} />}</div>
-                </button>
-                <AnimatePresence>
-                   {isMenuOpen && (
-                     <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="absolute top-[calc(100%+10px)] left-0 right-0 bg-[#1a1a1a] border-2 border-white/10 rounded-2xl overflow-hidden shadow-2xl flex flex-col p-2 gap-1">
-                        {TABS.map((tab) => (
-                          <button key={tab.id} onClick={() => { setActiveTab(tab.id as any); setIsMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${activeTab === tab.id ? 'bg-white/10' : 'hover:bg-white/5'}`}>
-                             <div className={`w-8 h-8 rounded-full flex items-center justify-center ${tab.color}`}><tab.icon size={14} className={tab.textColor} /></div>
-                             <span className="font-bold uppercase text-sm tracking-widest text-white">{tab.label}</span>
-                          </button>
-                        ))}
-                     </motion.div>
-                   )}
-                </AnimatePresence>
-            </div>
-            
-            {/* BUILDER SIDEBAR CONTROLS */}
-            {activeTab === 'builder' && (
-              <div className="mt-8 pt-6 border-t border-white/5 space-y-6 overflow-y-auto no-scrollbar pb-10">
-                 <div className="px-2 space-y-2">
-                    <div className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-brand-neon text-black">
-                      <div className="flex items-center gap-2">
-                         <span className="text-xs font-bold uppercase tracking-widest">Seção HERO</span>
-                         <span className="bg-black/10 px-1.5 py-0.5 rounded text-[8px] font-black">CMS</span>
-                      </div>
-                      <ChevronRight size={14} />
-                    </div>
-                 </div>
-
-                 <div className="h-px w-full bg-white/5 mx-2" />
-
-                 <div className="px-2 space-y-4">
-                    <div className="p-4 bg-brand-neon/10 border border-brand-neon/20 rounded-2xl">
-                       <p className="text-[9px] text-brand-neon font-black uppercase tracking-widest mb-1">Status CMS</p>
-                       <p className="text-xs text-white/80 uppercase font-bold">Gerenciamento de Slides Ativado</p>
-                    </div>
-                    <p className="text-[9px] text-white/20 uppercase font-bold tracking-widest px-2">As alterações nos slides são aplicadas instantaneamente.</p>
-                 </div>
-              </div>
-            )}
+    <section className="adm-work">
+      <header className="adm-top">
+        <button onClick={()=>setAdminView('menu')}><ArrowLeft size={20}/>Painel Admin</button>
+        <button onClick={exit}>Sair <LogOut size={18}/></button>
+      </header>
+      <div className="adm-grid">
+        <aside>
+          <button className="adm-toggle" aria-expanded={isMenuOpen} onClick={()=>setIsMenuOpen(!isMenuOpen)}>{currentTab.label}{isMenuOpen?<X/>:<Menu/>}</button>
+          <nav className={isMenuOpen?'expanded':''}>
+            {TABS.map(tab=><button key={tab.id} aria-pressed={tab.id===activeTab} onClick={()=>{
+              setActiveTab(tab.id as typeof activeTab);setIsMenuOpen(false)
+            }}><tab.icon size={19}/>{tab.label}</button>)}
+          </nav>
         </aside>
-        <main className="flex-1 overflow-y-auto bg-black p-4 md:p-8 custom-scrollbar">
+        <main key={activeTab}>
+          {activeTab === "analytics" && <h1>{currentTab.label}</h1>}
           {activeTab === 'presence' && <PresenceControl />}
           {activeTab === 'shirt_requests' && <ShirtRequestsAdmin />}
           {activeTab === 'lidera' && <LideraAdmin />}
@@ -2197,10 +2118,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack, onNaviga
           {activeTab === 'keepalive' && <KeepaliveAdmin />}
           {activeTab === 'analytics' && (
             <div className="max-w-6xl mx-auto space-y-8">
-               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+               <div className="adm-stats">
                   <StatCard title="Total de Visitas" value={stats.total} icon={<Users />} color="#ccff00" loading={stats.loading} />
-                  <StatCard title="Últimos 30 dias" value={stats.last30d} icon={<Calendar />} color="#ec4899" loading={stats.loading} />
-                  <StatCard title="Últimos 7 dias" value={stats.last7d} icon={<Clock />} color="#a855f7" loading={stats.loading} />
+                  <StatCard title="Últimos 30 dias" value={stats.last30d} icon={<Calendar />} color="#22d3ee" loading={stats.loading} />
+                  <StatCard title="Últimos 7 dias" value={stats.last7d} icon={<Clock />} color="#a78bfa" loading={stats.loading} />
                   <StatCard title="Últimas 24 horas" value={stats.last24h} icon={<BarChart3 />} color="#3b82f6" loading={stats.loading} />
                </div>
             </div>
@@ -2254,6 +2175,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack, onNaviga
           )}
         </main>
       </div>
-    </div>
+    </section>
   );
 };

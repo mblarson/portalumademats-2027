@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronLeft, ChevronRight, CircleCheck, FileText, Info, LogOut, Play, Plus, Search, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronLeft, ChevronRight, CircleCheck, FileText, LogOut, Play, Plus, Search, X } from 'lucide-react';
 import type { Orientation, Props } from './LideraView';
 
 const art = [0,1,2,3].map(i=>'/lidera/'+i+'.webp').concat(['/encontro-1.webp','/encontro-2.webp','/encontro-3.webp']);
@@ -152,7 +152,7 @@ export function Catalog({name,profile,items,loading,loadError,onRetry,onLogout,o
   const featured=visible[0];
   const filtered=filter||!!query.trim();
   const recent=visible.filter(i=>history[i.id]?.last && lessons(i).some(l=>!history[i.id]?.done?.includes(keyOf(l))));
-  const start=featured && resume(featured,history[featured.id]);
+
   return <>
     <nav className="ld-nav">
       <button aria-label="Voltar ao portal" onClick={onBack}><Brand/></button>
@@ -172,13 +172,7 @@ export function Catalog({name,profile,items,loading,loadError,onRetry,onLogout,o
     : <>
       {!filtered && <header className="ld-feature">
         <img className="ld-image" src={art[0]} alt=""/>
-        <div><small><i>L</i> FORMAÇÃO DE LÍDERES</small>
-          <h1>LIDERA UMADEMATS</h1><p>{featured.title}</p>
-          <div className="ld-controls">
-            <button className="ld-primary" onClick={()=>open(featured,start)}><Play fill="currentColor" size={21}/>{history[featured.id]?.last?'Continuar':'Começar'}</button>
-            <button className="ld-secondary" onClick={()=>open(featured)}><Info size={21}/>Mais informações</button>
-          </div>
-        </div>
+        <div><h1>LIDERA UMADEMATS</h1></div>
       </header>}
       <div className={'ld-shelves'+(filtered?' filtered':'')}>
         {!!recent.length && !filtered && <Rail title="Continuar estudando">{recent.map(item=>{

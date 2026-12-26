@@ -26,8 +26,6 @@ const LideraPortal = lazy(() => import('./components/LideraPortal').then(m => ({
 const AdminDashboard = lazy(() => import('./components/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
 const ShirtRequestPage = lazy(() => import('./components/ShirtRequestPage').then(m => ({ default: m.ShirtRequestPage })));
 const TshirtOrderPage = lazy(() => import('./components/TshirtOrderPage').then(m => ({ default: m.TshirtOrderPage })));
-const EstoqueUmadematsAdmin = lazy(() => import('./components/EstoqueUmadematsAdmin').then(m => ({ default: m.EstoqueUmadematsAdmin })));
-
 const LoadingFallback = () => (
   <div className="flex bg-black min-h-screen w-full items-center justify-center">
     <div className="w-10 h-10 border-4 border-[#ccff00] border-t-transparent rounded-full animate-spin" />
@@ -210,14 +208,6 @@ export default function App() {
   };
 
   const renderPageContent = () => {
-    if (currentPage === 'estoque') {
-      return (
-        <Suspense fallback={<LoadingFallback />}>
-          <EstoqueUmadematsAdmin onBack={() => handleNavigate('admin')} />
-        </Suspense>
-      );
-    }
-
     if (currentPage === 'missao') {
       return (
         <main className="w-full bg-[#0b0b1e] min-h-screen relative overflow-hidden flex flex-col justify-start">
@@ -251,8 +241,8 @@ export default function App() {
       return <Suspense fallback={<LoadingFallback />}><TshirtOrderPage onBack={() => handleNavigate('home')} /></Suspense>;
     }
 
-    if (currentPage === 'admin') {
-      return <Suspense fallback={<LoadingFallback />}><AdminDashboard onBack={() => handleNavigate('home')} onNavigate={handleNavigate} systemTheme={systemTheme} setSystemTheme={setSystemTheme} /></Suspense>;
+    if (currentPage === 'admin' || currentPage === 'estoque') {
+      return <Suspense fallback={<LoadingFallback />}><AdminDashboard stock={currentPage === 'estoque'} onBack={() => handleNavigate('home')} onNavigate={handleNavigate} systemTheme={systemTheme} setSystemTheme={setSystemTheme} /></Suspense>;
     }
 
     if (currentPage === 'bible') {
