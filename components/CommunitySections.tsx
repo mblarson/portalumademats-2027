@@ -1,3 +1,4 @@
+import { PixelDivider } from './PixelDivider';
 import { ArrowUpRight, Instagram, Navigation, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -56,9 +57,7 @@ export function CommunitySections() {
   return (
     <section className="community" ref={track} aria-label="Comunidade UMADEMATS">
       <div className="broadcast" data-visit={visit}>
-        <div className="chain-rail" aria-hidden="true">
-          <img src="/rail-title.svg" alt="UMADEMATS" />
-        </div>
+        <PixelDivider />
         <div className="jewelry">
           <canvas data-visit={visit} aria-hidden />
           <picture aria-hidden>

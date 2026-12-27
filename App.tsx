@@ -4,6 +4,7 @@ import { HeroSection } from './components/HeroSection';
 import { AboutSection } from './components/AboutSection';
 import { ActionSection } from './components/ActionSection';
 import { CommunitySections } from './components/CommunitySections';
+import { PixelDivider } from './components/PixelDivider';
 import { JourneySection } from './components/JourneySection';
 import { StoreSection } from './components/StoreSection';
 import { WelcomeExperience } from './components/WelcomeExperience';
@@ -276,6 +277,7 @@ export default function App() {
           <StoreSection theme={systemTheme} />
         </div>
 
+        <PixelDivider />
         <JourneySection />
         <CommunitySections />
         <AboutSection theme={systemTheme} />

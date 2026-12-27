@@ -15,7 +15,15 @@ export function JourneySection() {
     <section id="jornada-biblica" className="journey" ref={section} aria-labelledby="journey-title">
       <img className="journey-map" src="/jornada/origens.webp" loading="lazy" decoding="async" alt="" />
       <div className="journey-copy">
-        <h2 id="journey-title">Jornada <span>Bíblica</span></h2>
+        <h2 id="journey-title" aria-label="Jornada Bíblica">
+          {['Jornada', 'Bíblica'].map((word, line) => (
+            <span key={word} aria-hidden="true">
+              {[...word].map((letter, index) => (
+                <span key={index} style={{animationDelay: `${line * 620 + index * 75}ms`}}>{letter}</span>
+              ))}
+            </span>
+          ))}
+        </h2>
         <p>Leia a Bíblia em ordem cronológica e acumule selos</p>
         <a href="https://jornadabiblica-ashen.vercel.app/#" target="_blank" rel="noopener noreferrer">
           <svg viewBox="0 0 10 12" width="18" aria-hidden="true"><path fill="currentColor" d="M0 0h2v1h2v1h2v2h2v1h2v2H8v1H6v2H4v1H2v1H0z"/></svg>
