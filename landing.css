@@ -628,13 +628,6 @@ html:has(.route-options[open]){overflow:hidden}
 @media(max-width:767px){.portal-install{margin-left:0}.portal-install button{margin:0}}
 @media(min-width:768px){.portal-menu{justify-content:safe center}}
 
-/* Mascote preso ao elo à esquerda, fora da área clicável. */
-.jewelry .flame-charm{
- position:absolute;left:25%;top:14%;width:18%;height:auto;rotate:0deg;translate:-50% 0;
- transform-origin:50% 5%;pointer-events:none;filter:drop-shadow(0 4px 3px #0008);
-}
-@keyframes charm-rock{from{transform:rotate(7deg) rotateY(-13deg)}to{transform:rotate(10deg) rotateY(10deg)}}
-
 /* A pista ocupa apenas o espaço que sobra sob os produtos. */
 .shop-stage::before,.shop-stage::after{display:none}
 .flight{width:100%;flex:1 1 0;min-height:0;position:relative;pointer-events:none;display:grid;grid-template-rows:100%;align-items:center;}
@@ -685,7 +678,6 @@ html:has(.route-options[open]){overflow:hidden}
 @keyframes bat-flip{0%,10%,100%{transform:rotate(0)}4%{transform:rotate(-34deg)}}
 @media(max-width:767px){.pinball{top:32%}.bat{bottom:10%}.bumper:first-of-type{top:0;right:10%}}
 @media(prefers-reduced-motion:no-preference){
- .flame-charm{animation:charm-rock 1.65s ease-in-out infinite alternate}
  .in-flight .flyby{animation:fly-across 8s linear -1s infinite}
  .pilot{animation:pilot-rise 1.15s ease-in-out infinite alternate}
  .bat{animation:bat-flip 5s infinite}
