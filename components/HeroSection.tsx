@@ -1,3 +1,4 @@
+import { prepareMobileCover } from '../lib/mobileCover';
 
 import { useInstallPortal } from './InstallPortal';
 import React, { useState, useEffect, useRef } from 'react';
@@ -161,7 +162,7 @@ function useVideoDock(enabled: boolean) {
       draw();
     };
     const configure = () => {
-      setTarget(motion.matches ? null : card);
+      setTarget(motion.matches ? hero : card);
       section.classList.toggle('video-dock', !motion.matches);
       section.parentElement?.classList.toggle('pinned-actions', !motion.matches);
       hero.classList.toggle('video-origin', !motion.matches);
@@ -190,43 +191,57 @@ function useVideoDock(enabled: boolean) {
   return enabled ? target : null;
 }
 
-function MobileCoverVideo() {
-  const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const video = ref.current!;
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-    let visible = false;
+function MobileCoverVideo({ target }: { target: HTMLElement }) {
+  React.useLayoutEffect(() => {
+    const video = prepareMobileCover();
+    target.appendChild(video);
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let visible = window.scrollY < window.innerHeight;
+    let blocked = false;
+    let retried = false;
     const sync = () => {
-      if (!visible || document.hidden || motion.matches || saveData || video.closest('.show-artwork')) {
+      if (!visible || document.hidden || motion.matches || target.classList.contains('show-artwork')) {
         video.pause();
         return;
       }
+      if (!video.src || !video.paused) return;
       video.muted = true;
-      if (!video.hasAttribute('src')) video.src = '/congresso-mobile.mp4';
-      video.play().catch(() => { /* Keep the poster when autoplay is blocked. */ });
+      video.play().then(() => { blocked = false; }).catch(() => { blocked = true; });
+    };
+    const resume = () => { if (blocked) sync(); };
+    const retry = () => {
+      if (retried || !video.src) return;
+      retried = true;
+      video.load();
+      sync();
     };
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       sync();
     });
     observer.observe(video);
-    const card = video.closest('#lidera-card');
     const state = new MutationObserver(sync);
-    if (card) state.observe(card, {attributes:true, attributeFilter:['class']});
-    motion.addEventListener('change', sync);
+    state.observe(target, {attributes:true, attributeFilter:['class']});
+    video.addEventListener('error', retry);
+    window.addEventListener('pageshow', sync);
     document.addEventListener('visibilitychange', sync);
+    document.addEventListener('click', resume, true);
+    document.addEventListener('keydown', resume, true);
+    if (video.error) retry();
+    else sync();
     return () => {
       observer.disconnect();
       state.disconnect();
-      motion.removeEventListener('change', sync);
+      video.removeEventListener('error', retry);
+      window.removeEventListener('pageshow', sync);
       document.removeEventListener('visibilitychange', sync);
+      document.removeEventListener('click', resume, true);
+      document.removeEventListener('keydown', resume, true);
       video.pause();
+      video.remove();
     };
-  }, []);
-  return <video ref={ref} muted loop playsInline preload="none" aria-hidden="true"
-    poster="/congresso-mobile.webp"
-    className="absolute inset-0 h-full w-full object-cover pointer-events-none" />;
+  }, [target]);
+  return null;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavigate, onDimensionsDetected, theme = 'default', initialSlides }) => {
@@ -479,7 +494,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
       {/* O fundo preto padrão (bg-black) serve como base neutra e elegante antes do primeiro slide correto renderizar */}
 
 
-      {mobileCover && (dock ? createPortal(<MobileCoverVideo />, dock) : <MobileCoverVideo />)}
+      {mobileCover && dock && <MobileCoverVideo target={dock} />}
       {/* Nav Menu renderizado imediatamente */}
       <motion.nav className="hero-nav-menu absolute top-[12%] md:top-[10%] lg:top-[90px] left-1/2 -translate-x-1/2 w-[85%] max-w-md z-[110]">
         <button aria-label="Menu" aria-expanded={isMenuOpen} onClick={() => setIsMenuOpen(true)} className="w-full rounded-full px-5 py-2 md:px-5 md:py-2.5 lg:py-2 flex items-center justify-between border-2 border-black shadow-[4px_4px_0px_rgba(0,0,0,1)] relative overflow-hidden group transition-transform active:scale-95" style={{ backgroundColor: '#EA7100' }}>

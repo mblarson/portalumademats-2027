@@ -224,7 +224,6 @@
  #about-section .max-container>div:first-child p{margin-top:8px;font-size:clamp(12px,1.8svh,16px)}
  #about-section h2.font-fun{font-size:min(12vw,6svh)}
  #about-section .max-container>div:nth-child(2){margin-bottom:6px}
- #about-section .aspect-video{max-height:22svh;width:auto;max-width:100%}
  #about-section .max-container>div:nth-child(2) p{margin-top:12px;font-size:clamp(13px,1.8svh,16px);line-height:1.24}
  #leaders-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px;padding:16px 4px 42px}
  #leaders-grid>div{padding:7px;min-width:0}
@@ -235,7 +234,6 @@
  #leaders-grid .absolute.-top-3{height:10px;top:-4px}
 }
 @media(max-width:767px) and (max-height:640px){
- #about-section .aspect-video{max-height:15svh}
  #about-section .max-container>div:first-child{margin-bottom:6px}
  #about-section .max-container>div:nth-child(2) p{margin-top:6px}
 }
@@ -267,14 +265,10 @@
 .landing .market .shop-wave{margin:0;position:relative;z-index:3;flex:none;width:100%;animation:none;filter:none}
 .shop-wave canvas{display:block;width:100%;height:296px;touch-action:pan-y;cursor:grab;color:var(--ink)}
 .shop-wave canvas:active{cursor:grabbing}
-.shop-arch{position:absolute;top:-1px;left:50%;width:100%;max-width:none;transform:translateX(-50%);fill:var(--forest);pointer-events:none}
-.landing #about-section h2.font-fun span:first-child{padding-top:max(208px,20vw);background:var(--ink);color:var(--paper)}
-.landing #about-section .shop-arch{z-index:11}
-@media(max-width:1199px){.shop-arch{width:130%}}
+.about-wave{position:absolute;top:-1px;left:0;width:100%;height:clamp(54px,8vw,118px);z-index:11;pointer-events:none}
+.landing #about-section h2.font-fun span:first-child{padding-top:clamp(72px,10vw,144px);background:var(--ink);color:var(--paper)}
 @media(max-width:809px){
  .shop-wave canvas{height:min(170px,23svh)}
- .shop-arch{width:200%}
- .landing #about-section h2.font-fun span:first-child{padding-top:max(176px,41vw)}
 }
 @media(min-width:768px){
  .market section{padding:0 0 5vw}
@@ -524,7 +518,6 @@
 
 /* Comunidade */
 .community{position:relative;--sky:#33ccff;--night:#142037;height:235svh;background:#070714}
-.landing #about-section .shop-arch{fill:#070714}
 .broadcast{
  --chain-width:min(104vw,75svh);
  --rail-height:clamp(46px,8svh,84px);
@@ -533,7 +526,7 @@
 }
 .broadcast::before,.broadcast::after{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none}
 .broadcast::before{background:url(/galaxy.webp) center/cover;inset:-4%}
-.broadcast::after{background:url(/grain.png);opacity:.105;mix-blend-mode:screen}
+.broadcast::after{background:url(/grain.png);opacity:.065}
 @keyframes sky-drift{to{transform:translate(2%,-2%) scale(1.06)}}
 @media(prefers-reduced-motion:no-preference){
  .broadcast::before{animation:sky-drift 17s ease-in-out infinite alternate}
@@ -671,9 +664,18 @@ html:has(.route-options[open]){overflow:hidden}
 .bat::after{content:"";position:absolute;left:5%;top:25%;height:50%;aspect-ratio:1;background:var(--forest);border-radius:50%}
 .bat.right{left:auto;right:21%;scale:-1 1;transform-origin:50% 50%;rotate:-16deg}
 .pin-ball{position:absolute;left:30%;top:91%;height:clamp(13px,2.7vmin,27px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 32% 28%,white 10%,var(--cyan) 30%,#185652 68%,white);box-shadow:0 0 15px var(--cyan)}
-@keyframes pin-bounce{
- 0%,100%{left:30%;top:91%} 18%{left:85%;top:20%} 30%{left:48%;top:3%}
- 48%{left:14%;top:66%} 58%{left:68%;top:91%} 76%{left:18%;top:9%} 86%{left:92%;top:57%}
+@supports (width:1cqw){
+ .pinball{container-type:size}
+ .pin-ball{top:0;left:0;transform:translate(30cqw,91cqh)}
+ @keyframes pin-bounce{
+  0%,100%{transform:translate(30cqw,91cqh)}
+  18%{transform:translate(85cqw,20cqh)}
+  30%{transform:translate(48cqw,3cqh)}
+  48%{transform:translate(14cqw,66cqh)}
+  58%{transform:translate(68cqw,91cqh)}
+  76%{transform:translate(18cqw,9cqh)}
+  86%{transform:translate(92cqw,57cqh)}
+ }
 }
 @keyframes bat-flip{0%,10%,100%{transform:rotate(0)}4%{transform:rotate(-34deg)}}
 @media(max-width:767px){.pinball{top:32%}.bat{bottom:10%}.bumper:first-of-type{top:0;right:10%}}

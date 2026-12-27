@@ -1,4 +1,5 @@
 import {useEffect} from 'react'
+import {prepareMobileCover} from '../lib/mobileCover'
 import dynamic from 'next/dynamic'
 import Head from 'next/head'
 const Portal = dynamic(()=>import('../App'),{ssr:false})
@@ -7,6 +8,7 @@ const shareImage = `https://${process.env.PORTAL_PUBLIC_HOST}/umademats-whatsapp
 
 export default function Home(){
   useEffect(()=>{
+    if (location.pathname === '/' && matchMedia('(max-width: 767px)').matches) prepareMobileCover()
     if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js', {scope:'/',updateViaCache:'none'})
         .catch(()=>console.warn('Instalação do portal indisponível neste navegador.'))

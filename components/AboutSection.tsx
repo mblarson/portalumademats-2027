@@ -131,8 +131,10 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ previewConfig, theme
         }
       `}</style>
 
-      <svg className="shop-arch" viewBox="0 0 1506 303" aria-hidden="true">
-        <path d="M1506 0 L1198.95 303.303 C847.609 -22.265 367.716 -58.29 0 153.959 V0Z" />
+      <svg className="about-wave" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="var(--lime)" d="M0 0H1440V78Q1260 146 1080 91T720 66T360 83T0 74Z" />
+        <path fill="#a78bfa" d="M0 0H1440V66Q1260 128 1080 77T720 60T360 72T0 62Z" />
+        <path fill="#070714" d="M0 0H1440V48Q1260 107 1080 63T720 46T360 57T0 44Z" />
       </svg>
       {/* Background Patterns */}
       <div className="absolute inset-0 bg-halftone-blue opacity-20 pointer-events-none" />
@@ -170,12 +172,16 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ previewConfig, theme
 
 
 
-                className="w-full md:max-w-4xl lg:max-w-2xl aspect-video rounded-[1rem] md:rounded-[2rem] lg:rounded-[1.5rem] overflow-hidden border-[3px] md:border-4 lg:border-2 border-black shadow-[4px_4px_0_0_rgba(0,0,0,1)] md:shadow-[8px_8px_0_0_rgba(0,0,0,1)] bg-white relative z-10"
+                className="w-full md:max-w-4xl lg:max-w-2xl aspect-[1200/490] rounded-[1rem] md:rounded-[2rem] lg:rounded-[1.5rem] overflow-hidden border-[3px] md:border-4 lg:border-2 border-black shadow-[4px_4px_0_0_rgba(0,0,0,1)] md:shadow-[8px_8px_0_0_rgba(0,0,0,1)] bg-white relative z-10"
             >
                 <img 
-                    src={activeConfig.about_bannerUrl} 
-                    alt="IEADMS Banner"
-                    className="w-full h-full object-cover"
+                    src={activeConfig.about_bannerUrl && activeConfig.about_bannerUrl !== DEFAULT_SITE_CONFIG.about_bannerUrl
+                      ? activeConfig.about_bannerUrl : '/quem-somos/igreja.webp'}
+                    onError={({ currentTarget }) => {
+                      if (currentTarget.getAttribute('src') !== '/quem-somos/igreja.webp') currentTarget.src = '/quem-somos/igreja.webp';
+                    }}
+                    alt="Igreja IEADMS – Aqui Jesus Reina"
+                    className="w-full h-full object-contain"
                     loading="lazy"
                 />
             </motion.div>
@@ -198,7 +204,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ previewConfig, theme
             <LeaderCard 
                 role="Presidentes IEADMS"
                 name="Pr. Eliel e Jane"
-                image="https://raw.githubusercontent.com/mblarson/imagens/main/elieljane.jpg" 
+                image="/quem-somos/elieljane.webp"
                 color={isCopa ? "bg-[#ffdf00] text-[#002776] hover:border-[#ffdf00]" : "bg-brand-neon text-black"}
                 rotate="rotate-[-2deg]"
                 imageAspect="aspect-[4/5]"
@@ -209,7 +215,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ previewConfig, theme
             <LeaderCard 
                 role="Presidentes Executivos"
                 name="Pr. Felipe e Hyanna"
-                image="https://raw.githubusercontent.com/mblarson/imagens/main/felipehyanna.jpg" 
+                image="/quem-somos/felipehyanna.webp"
                 color={isCopa ? "bg-[#ffdf00] text-[#002776] hover:border-[#ffdf00]" : "bg-brand-neon text-black"}
                 rotate="rotate-[2deg]"
                 imageAspect="aspect-[4/5]"
@@ -220,7 +226,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ previewConfig, theme
             <LeaderCard 
                 role="Líderes UMADEMATS"
                 name="Pr. Joelson e Mariana"
-                image="https://raw.githubusercontent.com/mblarson/imagens/main/IMG_0043.jpeg" 
+                image="/quem-somos/IMG_0043.webp"
                 color={isCopa ? "bg-[#002776] text-white hover:border-[#ffdf00]" : "bg-brand-purple text-white"}
                 rotate="rotate-[-1deg]"
                 className="col-span-2 md:col-span-1"

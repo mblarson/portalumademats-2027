@@ -75,7 +75,7 @@ export function ShopWave() {
       depth=small?9:26;
       speed=small?50:75;
       size=small?32:width<960?42:width<1200?50:width<1440?60:70;
-      const dpr=Math.min(3,devicePixelRatio);
+      const dpr=Math.min(2,devicePixelRatio);
       canvas.width=Math.round(width*dpr);
       canvas.height=Math.round((band+depth)*2*dpr);
       ctx.scale(dpr,dpr);

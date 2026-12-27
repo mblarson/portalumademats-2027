@@ -77,7 +77,7 @@ export default function App() {
           const preSrc = isDesktop
             ? (first.url_base64_horizontal || first.url_base64 || first.image_desktop_url)
             : (first.url_base64 || first.url_base64_horizontal || first.image_desktop_url);
-          if (preSrc) {
+          if (isDesktop && preSrc) {
             const img = new Image();
             img.src = preSrc;
           }
