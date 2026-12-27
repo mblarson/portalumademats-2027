@@ -4,6 +4,7 @@ import { HeroSection } from './components/HeroSection';
 import { AboutSection } from './components/AboutSection';
 import { ActionSection } from './components/ActionSection';
 import { CommunitySections } from './components/CommunitySections';
+import { JourneySection } from './components/JourneySection';
 import { StoreSection } from './components/StoreSection';
 import { WelcomeExperience } from './components/WelcomeExperience';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -276,6 +277,7 @@ export default function App() {
         </div>
 
         <CommunitySections />
+        <JourneySection />
         <AboutSection theme={systemTheme} />
         
         <AnimatePresence>

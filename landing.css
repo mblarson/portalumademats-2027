@@ -161,7 +161,7 @@
  #action-section .grid>div:active{scale:.98}
  .action-label{position:absolute;bottom:8px;left:8px;display:block;padding:5px 12px;border:1px solid var(--lime);border-radius:30px;background:var(--forest);color:var(--lime);font:700 clamp(9px,2.45vw,12px)/1 Satoshi,sans-serif;text-transform:uppercase;pointer-events:none}
  .landing .market{background:var(--forest)}
- .shop-track{position:relative;height:calc(100svh + var(--slides) * 52svh);min-height:100dvh}
+ .shop-track{position:relative;height:calc(100svh + var(--slides) * 83svh);min-height:100dvh}
  .shop-stage{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow:clip;gap:4svh;padding:calc(58px + env(safe-area-inset-top)) 0 4svh}
  .shop-deck{position:relative;width:min(90vw,76svh);aspect-ratio:16/9;flex:none}
  .shop-deck figure{position:absolute;inset:0;margin:0;border-radius:22px;overflow:hidden;background:#fff;border:3px solid white;box-shadow:0 6px 18px #02061730;will-change:transform}
@@ -602,7 +602,7 @@ html:has(.route-options[open]){overflow:hidden}
 }
 
 @media(min-width:768px){
- .shop-track{position:relative;height:calc(100svh + var(--slides) * 42svh)}
+ .shop-track{position:relative;height:calc(100svh + var(--slides) * 72svh)}
  .shop-stage{position:sticky;top:0;height:100svh;overflow:clip}
  .shop-stage .shop-wave canvas{height:21svh}
  .landing .shop-stage h2.shop-title{font-size:min(8.6vw,10svh);margin:3svh 0 5svh}
@@ -689,4 +689,47 @@ html:has(.route-options[open]){overflow:hidden}
 }
 @media(max-width:767px) and (prefers-reduced-motion:no-preference){
  .in-flight .flyby{animation-duration:5.6s;animation-delay:-1.25s}
+}
+
+/* Jornada Bíblica — cenário Origens e quadros do Penteca */
+@font-face{font-family:Pixelify;src:url('/jornada/pixel.woff2') format('woff2');font-weight:700;font-display:swap}
+.journey{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:clamp(590px,88svh,960px);padding:7vw;background:#101329;color:#fff7d8;border-block:8px solid #080719}
+.journey-map,.journey::before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.journey::before{content:"";z-index:-1;background:linear-gradient(90deg,#090726f7,#0a092bc9 33%,transparent 74%),linear-gradient(0deg,#070714,transparent 23%)}
+.journey-copy{position:relative;z-index:1}
+.journey-copy h2{font:700 clamp(64px,10.4vw,174px)/.92 Pixelify,monospace;text-transform:uppercase;letter-spacing:-.065em;color:#fff9d8;filter:drop-shadow(0 .045em #8d4024) drop-shadow(0 .045em #1e0c17);-webkit-text-stroke:.045em #211123;paint-order:stroke fill}
+.journey-copy h2 span{display:block;color:#ffd443}
+.journey-copy p{font:700 clamp(20px,2.1vw,34px)/1.18 Satoshi,sans-serif;max-width:19em;margin:1.25em 0 1em;text-wrap:balance;text-shadow:0 2px 4px #060328}
+.journey-copy a{display:inline-flex;align-items:center;gap:.65em;background:#ffcf3c;box-shadow:inset 0 5px #fff28d,inset 0 -6px #ed8b18,0 5px #682d21,0 9px #160d22;border:4px solid #160d22;padding:.72em 1em;color:#211123;text-transform:uppercase;font:700 clamp(18px,1.8vw,31px)/1 Pixelify,monospace;transition:transform .18s}
+.journey-copy a:hover{transform:translateY(-4px);background:#ffe16a}
+.journey-copy a:active{transform:translateY(4px)}
+.journey-copy a:focus-visible{outline:4px solid white;outline-offset:10px}
+.journey-trail{position:absolute;right:7%;bottom:22%;width:38%;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.journey-path{position:absolute;inset:32% 2%;background:#ffd47a;border-block:3px solid #834220;box-shadow:0 4px #452334}
+.journey-path::after{content:"";position:absolute;inset:36% 0;border-top:4px dashed #b45f22}
+.journey-stop{position:relative;width:15%;aspect-ratio:2;border-radius:50%;background:#ffc344;border:3px solid #31162b;box-shadow:inset 0 4px #fff6a0,0 4px #ac4d16,0 8px #31162b}
+.journey-stop img{position:absolute;width:100%;bottom:165%;filter:drop-shadow(0 4px #21112399)}
+.journey-runner{position:absolute;bottom:46%;left:0;width:22%;margin-left:-3.5%;filter:drop-shadow(2px 4px #20132355)}
+.journey-runner div{aspect-ratio:48/68;background:url(/jornada/penteca.png) 0 50%/800% 300%;image-rendering:pixelated}
+@keyframes journey-cross{0%,9%{transform:translateX(0)}44%,56%{transform:translateX(386.36%)}91%,100%{transform:translateX(0)}}
+@keyframes journey-face{0%,50%,96%,100%{scale:1 1}51%,95%{scale:-1 1}}
+@keyframes journey-state{0%,91%{background-position-y:50%}9%,56%{background-position-y:0}44%{background-position-y:100%}}
+@keyframes journey-steps{to{background-position-x:114.285714%}}
+@keyframes journey-badge{50%{translate:0 -12%}}
+@media(prefers-reduced-motion:no-preference){
+ .journey-active .journey-runner{animation:journey-cross 10s linear infinite}
+ .journey-active .journey-runner div{animation:journey-steps .5s steps(8) infinite,journey-state 10s steps(1) infinite,journey-face 10s steps(1) infinite}
+ .journey-active .journey-stop img{animation:journey-badge 1.6s ease-in-out infinite}
+ .journey-stop:nth-child(3) img{animation-delay:-.6s}
+ .journey-stop:nth-child(4) img{animation-delay:-1s}
+}
+@media(max-width:840px){
+ .journey{align-items:flex-start;justify-content:center;padding:clamp(42px,8svh,86px) 4vw clamp(270px,68vw,480px);min-height:94svh;text-align:center}
+ .journey-map{top:auto;height:60%;object-position:60% center}
+ .journey::before{background:linear-gradient(#070714,#121134 39%,#121134d9 43%,transparent 61%,transparent 81%,#070714 100%)}
+ .journey-copy h2{font-size:min(19.7vw,122px)}
+ .journey-copy p{font-size:clamp(18px,5.2vw,26px);max-width:16em;margin-inline:auto}
+ .journey-trail{width:min(78%,500px);right:50%;translate:50% 0;bottom:11%}
+ .journey-runner{width:26%;margin-left:-5.5%}
+ @keyframes journey-cross{0%,9%{transform:translateX(0)}44%,56%{transform:translateX(326.92%)}91%,100%{transform:translateX(0)}}
 }

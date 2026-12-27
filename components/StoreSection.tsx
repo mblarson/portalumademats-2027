@@ -32,6 +32,11 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
     const deck = root.querySelector<HTMLElement>('.shop-products')!;
     const cards = Array.from(deck.querySelectorAll('figure'));
     const desktop = matchMedia('(min-width: 768px)');
+    const choices = document.querySelector<HTMLElement>('.landing .action-track');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let productLimit = -1;
+    let lastWheel = -Infinity;
+    let touchReleased = false;
     let lastY = window.scrollY, target = lastY, lastTime = performance.now();
     let frame = 0, gestureUntil = 0;
 
@@ -39,7 +44,8 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
       // Reserve part of each step for viewing the product while it is stationary.
       const step = progress * cards.length;
       const index = Math.floor(step);
-      const position = Math.min(cards.length - 1, index + Math.max(0, (step - index - .42) / .58));
+      const t = Math.max(0, (step - index - .48) / .52);
+      const position = Math.min(cards.length - 1, index + t * t * (3 - 2 * t));
       if (desktop.matches) {
         const travel = Math.max(0, deck.scrollWidth - stage.clientWidth);
         deck.style.transform = `translate3d(${-travel * position / (cards.length - 1)}px,0,0)`;
@@ -58,6 +64,8 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
     function stop() {
       cancelAnimationFrame(frame);
       frame = gestureUntil = 0;
+      productLimit = -1;
+      touchReleased = false;
       target = lastY = window.scrollY;
     }
 
@@ -68,22 +76,54 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
       const start = Math.round(y + root.getBoundingClientRect().top);
       const distance = root.offsetHeight - stage.offsetHeight;
       const end = start + distance;
-      const elapsed = Math.min(40, now - lastTime);
-      lastTime = now;
-      // Queue only downward gestures inside the sticky range. Discard excess
-      // momentum at its end. Reverse scrolling and navigation cancel immediately.
-      if (distance > 0 && lastY < end && y >= start && delta >= 0 &&
-          (frame || now < gestureUntil)) {
-        target = Math.min(end, Math.max(lastY, target) + delta);
-        const limit = Math.max(start, lastY) + distance * elapsed / (cards.length * 850);
-        const next = Math.min(target, Math.max(lastY + 1, limit));
-        if (Math.abs(next - y) > .5) window.scrollTo({top:next, behavior:'instant'});
-        if (target - window.scrollY > .5 && !frame) {
-          frame = requestAnimationFrame(tick);
+      // Cap only downward gestures. Discard momentum beyond the current
+      // section so one swipe cannot skip both choices and products.
+      let from = start, to = end, duration = 0;
+      if (choices && lastY < start) {
+        const pinned = choices.classList.contains('pinned-actions');
+        const top = Math.round(y + choices.getBoundingClientRect().top);
+        const height = choices.offsetHeight;
+        const view = window.innerHeight;
+        const choiceEnd = Math.round(top + height - view * (pinned ? 1 : .56));
+        if (lastY < choiceEnd) {
+          from = Math.max(0, Math.round(top - (pinned ? 0 : view * .55)));
+          to = choiceEnd;
+          duration = pinned ? 2650 : 1900;
         }
-      } else if (delta < 0 || y >= start || frame) {
-        stop();
       }
+      const downward = !reduced.matches && delta >= 0 && (frame || now < gestureUntil);
+      if (downward && duration === 0 && distance > 0 && y >= start &&
+          (lastY < end || (lastY === end && productLimit === end))) {
+        // Scrub the shop directly. Never replay the unused distance of a flick.
+        // Each gesture ends at the next product, even during trackpad inertia.
+        const stride = distance / cards.length;
+        if (productLimit < 0) {
+          const product = Math.floor((Math.max(0, lastY - start) + .5) / stride);
+          productLimit = Math.min(end, start + Math.round((product + 1) * stride));
+        }
+        const base = Math.max(lastY, start);
+        // Bound high-frequency trackpad bursts as well as large wheel events.
+        const maxStep = stride * Math.min(100, now - lastTime) / 1300;
+        const input = touchReleased ? 0 : Math.min(y - base, Math.max(1, maxStep));
+        target = Math.min(productLimit, base + input);
+        if (Math.abs(target - y) > .5) window.scrollTo({top:target, behavior:'instant'});
+      } else if (downward && duration > 0 && lastY < to && y >= from) {
+        target = Math.min(to, Math.max(lastY, target) + delta);
+        const elapsed = Math.min(40, now - lastTime);
+        const remaining = target - Math.max(from, lastY);
+        const speed = (to - from) / duration;
+        // Ease the final few pixels without delaying normal slow scrolling.
+        const budget = Math.min(speed * elapsed, remaining * Math.min(1, elapsed / 75));
+        const advance = remaining <= speed * elapsed ? remaining : elapsed < 1 ? 0 : Math.max(1, Math.round(budget));
+        const next = Math.min(target, Math.max(from, lastY) + advance);
+        if (Math.abs(next - y) > .5) window.scrollTo({top:next, behavior:'instant'});
+        if (target - window.scrollY > .5 && !frame) frame = requestAnimationFrame(tick);
+      } else {
+        // Preserve gesture detection when approaching a section from above.
+        if (delta < 0 || frame || reduced.matches) stop();
+        target = y;
+      }
+      lastTime = now;
       lastY = window.scrollY;
       if (distance > 0 && lastY >= start - innerHeight && lastY <= end + innerHeight) {
         render(Math.max(0, Math.min(1, (lastY - start) / distance)));
@@ -99,8 +139,21 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
       update();
     }
     function gesture() { gestureUntil = performance.now() + 1200; }
+    function touchStart() {
+      stop();
+    }
+    function touchEnd() {
+      touchReleased = true;
+    }
     function wheel(event: WheelEvent) {
-      if (event.deltaY > 0) gesture();
+      if (event.ctrlKey) return;
+      if (event.deltaY > 0) {
+        const now = performance.now();
+        if (now - lastWheel > 200) productLimit = -1;
+        lastWheel = now;
+        touchReleased = false;
+        gesture();
+      }
       else if (event.deltaY < 0) stop();
     }
     let width = 0;
@@ -128,7 +181,9 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
     flight.observe(cards[0]);
     visibility.observe(stage);
     window.addEventListener('wheel', wheel, {passive:true});
-    window.addEventListener('touchstart', stop, {passive:true});
+    window.addEventListener('touchstart', touchStart, {passive:true});
+    window.addEventListener('touchend', touchEnd, {passive:true});
+    window.addEventListener('touchcancel', touchEnd, {passive:true});
     window.addEventListener('touchmove', gesture, {passive:true});
     window.addEventListener('keydown', stop);
     window.addEventListener('pointerdown', stop);
@@ -140,7 +195,9 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
       flight.disconnect();
       visibility.disconnect();
       window.removeEventListener('wheel', wheel);
-      window.removeEventListener('touchstart', stop);
+      window.removeEventListener('touchstart', touchStart);
+      window.removeEventListener('touchend', touchEnd);
+      window.removeEventListener('touchcancel', touchEnd);
       window.removeEventListener('touchmove', gesture);
       window.removeEventListener('keydown', stop);
       window.removeEventListener('pointerdown', stop);
