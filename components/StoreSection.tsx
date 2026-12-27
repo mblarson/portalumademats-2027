@@ -116,6 +116,17 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
     const observer = new ResizeObserver(resize);
     observer.observe(root);
     observer.observe(stage);
+    const flight = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        stage.classList.add('in-flight');
+        flight.disconnect();
+      }
+    });
+    const visibility = new IntersectionObserver(([entry]) => {
+      stage.classList.toggle('shop-visible', entry.isIntersecting);
+    });
+    flight.observe(cards[0]);
+    visibility.observe(stage);
     window.addEventListener('wheel', wheel, {passive:true});
     window.addEventListener('touchstart', stop, {passive:true});
     window.addEventListener('touchmove', gesture, {passive:true});
@@ -126,6 +137,8 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
     return () => {
       stop();
       observer.disconnect();
+      flight.disconnect();
+      visibility.disconnect();
       window.removeEventListener('wheel', wheel);
       window.removeEventListener('touchstart', stop);
       window.removeEventListener('touchmove', gesture);
@@ -137,6 +150,12 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
   return <div ref={track} className="shop-track" style={{"--slides":PRODUCTS.length} as React.CSSProperties}>
     <div className="shop-stage">
       <Grain />
+      <div className="pinball" aria-hidden="true">
+        <div className="pin-rail" />
+        <i className="bumper">★</i><i className="bumper">★</i>
+        <i className="bat" /><i className="bat right" />
+        <i className="pin-ball" />
+      </div>
       <ShopWave />
       <Declaration shop />
       <div className="shop-products shop-deck shop-belt">
@@ -144,6 +163,11 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
           <ProductImage product={product} />
           <figcaption>{product.name}</figcaption>
         </figure>)}
+      </div>
+      <div className="flight" aria-hidden="true">
+        <div className="flyby">
+          <img className="pilot" src="/loja/piloto.webp" alt="" loading="lazy" />
+        </div>
       </div>
     </div>
   </div>;

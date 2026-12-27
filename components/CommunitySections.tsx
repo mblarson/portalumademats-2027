@@ -65,6 +65,7 @@ export function CommunitySections() {
             <source media="(max-aspect-ratio: 4/5)" srcSet={visit ? '/waze-small.webp' : '/insta-small.webp'} />
             <img loading="lazy" alt="" src={visit ? '/waze.webp' : '/insta.webp'} />
           </picture>
+          <img className="flame-charm" src="/loja/chama.svg" alt="" loading="lazy" />
           {visit ? <button onClick={showRoutes} aria-haspopup="dialog" aria-label="Abrir rotas" /> :
             <a href={instagram} target="_blank" rel="noopener noreferrer" aria-label="Abrir Instagram da UMADEMATS" />}
         </div>
