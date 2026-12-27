@@ -3,7 +3,6 @@ import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { HeroSection } from './components/HeroSection';
 import { AboutSection } from './components/AboutSection';
 import { ActionSection } from './components/ActionSection';
-import { VerseTV } from './components/VerseTV';
 import { CommunitySections } from './components/CommunitySections';
 import { StoreSection } from './components/StoreSection';
 import { WelcomeExperience } from './components/WelcomeExperience';
@@ -277,7 +276,6 @@ export default function App() {
         </div>
 
         <CommunitySections />
-        <VerseTV />
         <AboutSection theme={systemTheme} />
         
         <AnimatePresence>

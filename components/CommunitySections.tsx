@@ -1,4 +1,3 @@
-import { Grain } from './Grain';
 import { ArrowUpRight, Instagram, Navigation, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -57,10 +56,8 @@ export function CommunitySections() {
   return (
     <section className="community" ref={track} aria-label="Comunidade UMADEMATS">
       <div className="broadcast" data-visit={visit}>
-        <Grain />
-        <div className="channel-art" aria-hidden="true">
-          <i className="orbit" /><i className="rays" />
-          <i className="glint" /><i className="glint" />
+        <div className="chain-rail" aria-hidden="true">
+          <img src="/rail-title.svg" alt="UMADEMATS" />
         </div>
         <div className="jewelry">
           <canvas data-visit={visit} aria-hidden />
