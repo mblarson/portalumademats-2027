@@ -1,3 +1,4 @@
+import { useScrollStop } from '../hooks/useScrollStop';
 import { Declaration } from './Declaration';
 import { Grain } from './Grain';
 
@@ -26,6 +27,7 @@ interface StoreSectionProps {
 
 export const StoreSection: React.FC<StoreSectionProps> = () => {
   const track = React.useRef<HTMLDivElement>(null);
+  useScrollStop(track, .94);
   React.useLayoutEffect(() => {
     const root = track.current!;
     const stage = root.firstElementChild as HTMLElement;

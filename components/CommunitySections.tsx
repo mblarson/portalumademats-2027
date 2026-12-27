@@ -1,3 +1,4 @@
+import { useScrollStop } from '../hooks/useScrollStop';
 import { PixelDivider } from './PixelDivider';
 import { ArrowUpRight, Instagram, Navigation, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -13,6 +14,7 @@ export function CommunitySections() {
   const dialog = useRef<HTMLDialogElement>(null);
   const showRoutes = () => dialog.current?.showModal();
   const track = useRef<HTMLElement>(null);
+  useScrollStop(track, .5);
   const [visit, setVisit] = useState(false);
   const instagram = 'https://www.instagram.com/umademats/';
 

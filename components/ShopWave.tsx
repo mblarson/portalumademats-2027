@@ -9,6 +9,9 @@ export function ShopWave() {
     const context = canvas.getContext('2d');
     if (!context) return;
     const ctx = context;
+    const coaster = new Image();
+    coaster.src = '/penteca-coaster.svg';
+    let lap = .23, verticalScale = 1;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0, last = 0, visible = false, disposed = false;
     let width = 0, band = 0, depth = 0, speed = 0, size = 0;
@@ -33,11 +36,12 @@ export function ShopWave() {
       ctx.closePath();
       ctx.fillStyle = '#0a3663';
       ctx.fill();
-      // Follow the same sine curve halfway between the two text baselines.
+      // Keep the wheels on the same sine curve as the white divider.
+      const rail = band * 1.16;
       ctx.beginPath();
       for (let i=0;i<=segments;i++) {
         const x = width*i/segments;
-        ctx.lineTo(x,band+depth*(1+Math.sin(x*k)));
+        ctx.lineTo(x,rail+depth*(1+Math.sin(x*k)));
       }
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 1.5;
@@ -53,14 +57,26 @@ export function ShopWave() {
             if(x < -size || x>width+size || letter===' ') continue;
             const slope = Math.atan(k*depth*Math.cos(k*x));
             ctx.save();
-            ctx.translate(x,(row+.5)*band + depth*(1+Math.sin(k*x)));
+            ctx.translate(x,(row ? 1.62 : .32)*band + depth*(1+Math.sin(k*x)));
             ctx.rotate(Math.max(-Math.PI/15,Math.min(Math.PI/15,slope)));
             ctx.fillText(letter,0,size*.37);
             ctx.restore();
           }
         }
       }
+      if (coaster.naturalWidth) {
+        const h = band * .62;
+        const w = h * verticalScale * 124/96;
+        const x = (width + w*1.3)*lap - w*.65;
+        ctx.save();
+        ctx.translate(x,rail + depth*(1+Math.sin(k*x)));
+        ctx.scale(1,1/verticalScale);
+        ctx.rotate(Math.atan(verticalScale*k*depth*Math.cos(k*x)));
+        ctx.drawImage(coaster,-w/2,-h*verticalScale,w,h*verticalScale);
+        ctx.restore();
+      }
     }
+    coaster.onload = () => { if (!disposed && width) draw(); };
     function tick(now:number) {
       if (width < 768 && !drag && last && now - last < 32) {
         frame = requestAnimationFrame(tick);
@@ -68,6 +84,7 @@ export function ShopWave() {
       }
       const dt = last ? Math.min(.08,(now-last)/1000) : 0;
       last=now;
+      lap = (lap + dt / (width < 810 ? 5 : 8)) % 1;
       offsets.forEach((_,i)=>{
         if(drag?.row===i) return;
         const target = i ? speed : -speed;
@@ -90,6 +107,7 @@ export function ShopWave() {
       depth=small?9:26;
       speed=small?50:75;
       size=small?32:width<960?42:width<1200?50:width<1440?60:70;
+      verticalScale = canvas.clientHeight / ((band+depth)*2) || 1;
       const dpr=Math.min(width < 768 ? 1.5 : 2,devicePixelRatio);
       canvas.width=Math.round(width*dpr);
       canvas.height=Math.round((band+depth)*2*dpr);
@@ -111,7 +129,7 @@ export function ShopWave() {
     function down(e:PointerEvent) {
       if(!e.isPrimary || e.button!==0) return;
       canvas.setPointerCapture(e.pointerId);
-      drag={row:e.offsetY<band+depth?0:1,x:e.clientX,time:e.timeStamp};
+      drag={row:e.offsetY<(band*1.16+depth)*verticalScale?0:1,x:e.clientX,time:e.timeStamp};
       velocity[drag.row]=0;
     }
     function move(e:PointerEvent) {
