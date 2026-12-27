@@ -106,6 +106,53 @@ export function mountPendants(canvas: HTMLCanvasElement) {
   }
   mesh(waze,new T.TorusGeometry(.65,.071,12,48,2.18),black,.22,.24,.41).rotation.z=-2.66;
 
+  // Decorative enamel medallion, hung independently from the fourth link.
+  const gold=metal(0xffbc51,.86,.18);
+  const medal=new T.Group();
+  scene.add(medal);
+  for(let i=0;i<10;i++){
+    const link=ring(medal,0,-.23-i*.365,.254,.06,i%2 ? .23 : 1.1);
+    link.material=gold;
+  }
+  const cameo=new T.Group();
+  medal.add(cameo);
+  cameo.position.y=-4.72;
+  ring(cameo,0,1.08,.21,.065,0).material=gold;
+  const rim=ring(cameo,0,0,1,.093,0,.07);
+  rim.material=gold;
+  mesh(cameo,new T.CylinderGeometry(1.02,1.02,.19,64),gold).rotation.x=Math.PI/2;
+  const portrait=texture(c=>{
+    const ink='#25142c', ochre='#bc6032', light='#ffe29c';
+    function paint(path:string,fill:string,stroke=ink,width=10){
+      const shape=new Path2D(path);
+      c.fillStyle=fill;c.fill(shape);
+      c.strokeStyle=stroke;c.lineWidth=width;c.stroke(shape);
+    }
+    c.lineJoin='round';c.lineCap='round';
+    c.fillStyle=ink;c.fillRect(0,0,512,512);
+    c.translate(256,211);
+    for(let i=0;i<40;i++){
+      c.rotate(Math.PI/20);
+      c.fillStyle=i%10===0?'#fff6c6':'#eaa645';
+      const w=i%10===0?16:3;
+      c.fillRect(-w,-222,2*w,133);
+    }
+    c.translate(-256,-211);
+    paint('M98 384 Q120 330 126 208 C133 42 374 43 386 208 Q389 326 414 384 L266 447Z','#6e342a');
+    paint('M49 501 Q57 393 192 348 L320 348 Q455 393 463 501Z','#fff5df');
+    paint('M315 346 L379 368 L233 511 H158Z','#db4138');
+    paint('M148 204 Q223 190 254 131 Q296 194 364 204 L354 299 Q333 387 256 404 Q176 387 158 299Z','#ffbf7a');
+    paint('M155 258 Q186 325 217 296 Q256 270 295 296 Q327 324 357 258 Q367 369 256 412 Q146 369 155 258Z','#633024');
+    paint('M178 217 Q205 201 228 215 M284 215 Q310 201 334 217 M246 240 L239 268 L257 272','transparent');
+    paint('M223 312 Q256 297 289 312 Q258 340 223 312Z',light,ink,6);
+    for(const x of [206,306]){
+      c.beginPath();c.ellipse(x,238,9,12,0,0,Math.PI*2);c.fillStyle=ink;c.fill();
+    }
+    paint('M256 64 V12 M231 36 H281','transparent',light,12);
+    c.beginPath();c.arc(256,256,249,0,2*Math.PI);c.lineWidth=8;c.strokeStyle=ochre;c.stroke();
+  });
+  mesh(cameo,new T.CircleGeometry(.94,64),new T.MeshBasicMaterial({map:portrait}),0,0,.105);
+
   let frame=0,last=0,time=0,flip=0,visible=false,mouse=0,goal=0;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   function draw(now:number){
@@ -133,6 +180,14 @@ export function mountPendants(canvas: HTMLCanvasElement) {
       h.node.rotation.z=base+(reduced.matches?0:h.angle);
       h.node.rotation.y=.19*Math.cos(time*.8+i);
     });
+    medal.visible=flip<.5;
+    if(medal.visible){
+      medal.position.copy(links[12].position);
+      medal.position.z=-.35;
+      medal.rotation.z=.075+.051*Math.sin(.97*time)+.017*Math.sin(1.71*time);
+      medal.rotation.y=.14*Math.sin(.8*time);
+      medal.scale.setScalar(1-4*flip*flip);
+    }
     pivot.rotation.y=Math.PI*flip*flip*(3-2*flip);
     insta.visible=flip<.5;waze.visible=!insta.visible;
     if (renderer.getContext().isContextLost()) return;
@@ -164,6 +219,6 @@ export function mountPendants(canvas: HTMLCanvasElement) {
     canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerleave',leave);
     reduced.removeEventListener('change',refresh);
     scene.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}});
-    env.dispose();gradient.dispose();renderer.dispose();
+    portrait.dispose();env.dispose();gradient.dispose();renderer.dispose();
   };
 }

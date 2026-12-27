@@ -13,7 +13,7 @@ portal.addEventListener('load', () => {
   const goToChain = () => {
     const shop = doc.querySelector('.community');
     if (!shop) return false;
-    requestAnimationFrame(() => shop.scrollIntoView({block:'start',behavior:'instant'}));
+    requestAnimationFrame(() => doc.defaultView.scrollBy({top:shop.getBoundingClientRect().top - doc.defaultView.innerHeight * .12,behavior:'instant'}));
     return true;
   };
   if (!goToChain()) {
