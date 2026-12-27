@@ -121,7 +121,7 @@
  .cover .nav-away button:focus-visible>div{transform:none}
  .cover.intro-ended .slide-copy,.cover.intro-ended .mobile-tag{pointer-events:none}
  .action-track.pinned-actions{position:relative;margin-top:-100dvh;padding-bottom:0;height:auto;background:var(--paper)}
- .action-track.pinned-actions::after{content:"";display:block;height:calc(var(--dock-length) + 111.7dvh)}
+ .action-track.pinned-actions::after{content:"";display:block;height:calc(var(--dock-length) + 83dvh)}
  .pinned-actions #action-section{position:sticky;top:0}
  #action-section.video-dock .grid>div:not(#lidera-card){
    animation:none;translate:calc((1 - var(--cards-in)) * var(--from)) 0;
@@ -161,7 +161,7 @@
  #action-section .grid>div:active{scale:.98}
  .action-label{position:absolute;bottom:8px;left:8px;display:block;padding:5px 12px;border:1px solid var(--lime);border-radius:30px;background:var(--forest);color:var(--lime);font:700 clamp(9px,2.45vw,12px)/1 Satoshi,sans-serif;text-transform:uppercase;pointer-events:none}
  .landing .market{background:var(--forest)}
- .shop-track{position:relative;height:calc(100svh + var(--slides) * 83svh);min-height:100dvh}
+ .shop-track{position:relative;height:calc(100svh + var(--slides) * 75svh);min-height:100dvh}
  .shop-stage{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow:clip;gap:4svh;padding:calc(58px + env(safe-area-inset-top)) 0 4svh}
  .shop-deck{position:relative;width:min(90vw,76svh);aspect-ratio:16/9;flex:none}
  .shop-deck figure{position:absolute;inset:0;margin:0;border-radius:22px;overflow:hidden;background:#fff;border:3px solid white;box-shadow:0 6px 18px #02061730;will-change:transform}
@@ -605,7 +605,7 @@ html:has(.route-options[open]){overflow:hidden}
 }
 
 @media(min-width:768px){
- .shop-track{position:relative;height:calc(100svh + var(--slides) * 72svh)}
+ .shop-track{position:relative;height:calc(100svh + var(--slides) * 56svh)}
  .shop-stage{position:sticky;top:0;height:100svh;overflow:clip}
  .shop-stage .shop-wave canvas{height:21svh}
  .landing .shop-stage h2.shop-title{font-size:min(8.6vw,10svh);margin:3svh 0 5svh}
