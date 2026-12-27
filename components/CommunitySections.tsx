@@ -1,3 +1,4 @@
+import { Grain } from './Grain';
 import { ArrowUpRight, Instagram, Navigation, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -56,6 +57,11 @@ export function CommunitySections() {
   return (
     <section className="community" ref={track} aria-label="Comunidade UMADEMATS">
       <div className="broadcast" data-visit={visit}>
+        <Grain />
+        <div className="channel-art" aria-hidden="true">
+          <i className="orbit" /><i className="rays" />
+          <i className="glint" /><i className="glint" />
+        </div>
         <div className="jewelry">
           <canvas data-visit={visit} aria-hidden />
           <picture aria-hidden>
@@ -97,13 +103,6 @@ export function CommunitySections() {
             {routes.map(([app, href]) => <a key={app} href={href} target="_blank" rel="noopener noreferrer" onClick={() => dialog.current?.close()}>{app}<ArrowUpRight aria-hidden /></a>)}
           </div>
         </dialog>
-      </div>
-      <div className="chain-divider" aria-hidden="true">
-        <svg viewBox="0 0 200 100" preserveAspectRatio="none">
-          <path fill="var(--violet)" d="M0 0H200V61 Q175 124 150 61 T100 61 T50 61 T0 61Z"/>
-          <path fill="var(--lime)" d="M0 0H200V52 Q175 107 150 52 T100 52 T50 52 T0 52Z"/>
-          <path fill="var(--forest)" d="M0 0H200V38 Q175 96 150 38 T100 38 T50 38 T0 38Z"/>
-        </svg>
       </div>
     </section>
   );

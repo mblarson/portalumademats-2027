@@ -12,9 +12,9 @@ const portal = document.querySelector('iframe');
 portal.addEventListener('load', () => {
   const doc = portal.contentDocument;
   const goToTV = () => {
-    const shop = doc.querySelector('.community');
+    const shop = doc.querySelector('.verse-tv');
     if (!shop) return false;
-    requestAnimationFrame(() => shop.scrollIntoView({block:'start',behavior:'instant'}));
+    requestAnimationFrame(() => shop.scrollIntoView({block:'center',behavior:'instant'}));
     return true;
   };
   if (!goToTV()) {
