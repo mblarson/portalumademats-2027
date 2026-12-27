@@ -31,6 +31,15 @@ export function ShopWave() {
       ctx.closePath();
       ctx.fillStyle = '#0a3663';
       ctx.fill();
+      // Follow the same sine curve halfway between the two text baselines.
+      ctx.beginPath();
+      for (let i=0;i<=segments;i++) {
+        const x = width*i/segments;
+        ctx.lineTo(x,band+depth*(1+Math.sin(x*k)));
+      }
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
       ctx.fillStyle = '#fff';
       for (let row=0;row<2;row++) {
         const {period, glyphs} = rows[row];

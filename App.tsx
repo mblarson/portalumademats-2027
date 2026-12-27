@@ -276,8 +276,8 @@ export default function App() {
           <StoreSection theme={systemTheme} />
         </div>
 
-        <CommunitySections />
         <JourneySection />
+        <CommunitySections />
         <AboutSection theme={systemTheme} />
         
         <AnimatePresence>

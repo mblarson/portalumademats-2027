@@ -34,7 +34,11 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
     const desktop = matchMedia('(min-width: 768px)');
     const choices = document.querySelector<HTMLElement>('.landing .action-track');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const holdMs = 750;
+    const slideMs = 2250;
+    const stepMs = holdMs + slideMs;
     let productLimit = -1;
+    let fractionalStep = 0;
     let lastWheel = -Infinity;
     let touchReleased = false;
     let lastY = window.scrollY, target = lastY, lastTime = performance.now();
@@ -44,14 +48,15 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
       // Reserve part of each step for viewing the product while it is stationary.
       const step = progress * cards.length;
       const index = Math.floor(step);
-      const t = Math.max(0, (step - index - .48) / .52);
+      const t = Math.max(0, ((step - index) * stepMs - holdMs) / slideMs);
       const position = Math.min(cards.length - 1, index + t * t * (3 - 2 * t));
       if (desktop.matches) {
         const travel = Math.max(0, deck.scrollWidth - stage.clientWidth);
         deck.style.transform = `translate3d(${-travel * position / (cards.length - 1)}px,0,0)`;
         return;
       }
-      const height = stage.offsetHeight;
+      // Start just below the stage, including clearance for the tilted edge.
+      const height = stage.offsetHeight - deck.offsetTop + deck.offsetWidth * .16;
       cards.forEach((card, i) => {
         const delta = i - position;
         const rise = Math.min(1, Math.max(0, delta));
@@ -65,6 +70,7 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
       cancelAnimationFrame(frame);
       frame = gestureUntil = 0;
       productLimit = -1;
+      fractionalStep = 0;
       touchReleased = false;
       target = lastY = window.scrollY;
     }
@@ -103,8 +109,12 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
         }
         const base = Math.max(lastY, start);
         // Bound high-frequency trackpad bursts as well as large wheel events.
-        const maxStep = stride * Math.min(100, now - lastTime) / 1300;
-        const input = touchReleased ? 0 : Math.min(y - base, Math.max(1, maxStep));
+        // Keep subpixel credit across events on high-refresh phones. Never
+        // accumulate unused scroll distance or extend the final stationary card.
+        const interval = productLimit === end ? 1300 : stepMs;
+        const maxStep = stride * Math.min(75, now - lastTime) / interval + fractionalStep;
+        fractionalStep = maxStep - Math.floor(maxStep);
+        const input = touchReleased ? 0 : Math.min(y - base, Math.floor(maxStep));
         target = Math.min(productLimit, base + input);
         if (Math.abs(target - y) > .5) window.scrollTo({top:target, behavior:'instant'});
       } else if (downward && duration > 0 && lastY < to && y >= from) {
@@ -159,7 +169,17 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
     let width = 0;
     function resize() {
       // The mobile address bar can change stage height during a swipe.
-      if (width === root.clientWidth && frame && root.offsetHeight > stage.offsetHeight) return;
+      if (width === root.clientWidth && root.offsetHeight > stage.offsetHeight &&
+          (frame || performance.now() < gestureUntil)) {
+        // A mobile toolbar resize must not clear the active gesture limit.
+        if (productLimit >= 0) {
+          const start = Math.round(window.scrollY + root.getBoundingClientRect().top);
+          const stride = (root.offsetHeight - stage.offsetHeight) / cards.length;
+          productLimit = start + Math.round(Math.round((productLimit - start) / stride) * stride);
+          productLimit = Math.max(lastY, productLimit);
+        }
+        return;
+      }
       width = root.clientWidth;
       deck.style.transform = '';
       cards.forEach(card => card.style.transform = '');
