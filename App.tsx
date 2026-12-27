@@ -278,7 +278,9 @@ export default function App() {
         </div>
 
         <PixelDivider />
-        <JourneySection />
+        <div className="journey-track">
+          <JourneySection />
+        </div>
         <CommunitySections />
         <AboutSection theme={systemTheme} />
         

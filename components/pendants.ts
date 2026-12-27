@@ -155,7 +155,12 @@ export function mountPendants(canvas: HTMLCanvasElement) {
 
   let frame=0,last=0,time=0,flip=0,visible=false,mouse=0,goal=0;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const mobile = matchMedia('(max-width: 767px)');
   function draw(now:number){
+    if (mobile.matches && !reduced.matches && now-last < 32 && flip === goal) {
+      frame=requestAnimationFrame(draw);
+      return;
+    }
     const elapsed = (now-last)/1000;
     const dt=Math.min(elapsed,.05);last=now;
     const target=canvas.dataset.visit==='true'?1:0;
@@ -195,7 +200,7 @@ export function mountPendants(canvas: HTMLCanvasElement) {
       renderer.setSize(540,383,false);
     }
     renderer.render(scene,camera);
-    canvas.dataset.ready='true';
+    if (!canvas.dataset.ready) canvas.dataset.ready='true';
     if(visible&&!reduced.matches)frame=requestAnimationFrame(draw);
   }
   function refresh(){cancelAnimationFrame(frame);if(visible)frame=requestAnimationFrame(draw)}
@@ -203,7 +208,7 @@ export function mountPendants(canvas: HTMLCanvasElement) {
   const lost=()=>{delete canvas.dataset.ready;cancelAnimationFrame(frame)};
   canvas.addEventListener('webglcontextlost',lost);
   const size=new ResizeObserver(()=>{
-    const w=Math.min(1200,canvas.clientWidth*Math.min(1.8,devicePixelRatio));
+    const w=Math.min(1200,canvas.clientWidth*Math.min(mobile.matches ? 1.35 : 1.8,devicePixelRatio));
     renderer.setSize(w,w*8.5/12,false);refresh();
   });
   const view=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;refresh()});

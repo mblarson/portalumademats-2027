@@ -8,7 +8,15 @@ export function JourneySection() {
       node.classList.toggle('journey-active', entry.isIntersecting);
     });
     observer.observe(node);
-    return () => observer.disconnect();
+    // On short screens, let the bottom of the scene come into view before pinning.
+    const size = new ResizeObserver(() => {
+      node.style.setProperty('--scene-height', node.offsetHeight + 'px');
+    });
+    size.observe(node);
+    return () => {
+      observer.disconnect();
+      size.disconnect();
+    };
   }, []);
 
   return (

@@ -25,22 +25,39 @@ export function CommunitySections() {
     const load = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       load.disconnect();
+      const ram = (navigator as Navigator & {deviceMemory?: number}).deviceMemory;
+      if ((ram && ram <= 2) || navigator.hardwareConcurrency <= 2 ||
+          matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       if (!canvas.getContext('webgl2', { alpha:true, antialias:true, failIfMajorPerformanceCaveat:true })) return;
       import('./pendants').then(({mountPendants}) => {
         if (!closed) dispose = mountPendants(canvas);
       }).catch(() => canvas.hidden = true);
     }, {rootMargin: '500px'});
     load.observe(stage);
+    let current = false;
     const tune = () => {
       const rect = section.getBoundingClientRect();
-      setVisit(-rect.top >= (rect.height - stage.offsetHeight) / 2);
+      const next = -rect.top >= (rect.height - stage.offsetHeight) / 2;
+      if (next !== current) {
+        current = next;
+        setVisit(next);
+      }
     };
-    tune();
-    window.addEventListener('scroll', tune, { passive: true });
+    const visibility = new IntersectionObserver(([entry]) => {
+      stage.classList.toggle('on-screen', entry.isIntersecting);
+      if (entry.isIntersecting) {
+        tune();
+        window.addEventListener('scroll', tune, { passive: true });
+      } else {
+        window.removeEventListener('scroll', tune);
+      }
+    });
+    visibility.observe(stage);
     window.addEventListener('resize', tune);
     return () => {
       closed = true;
       load.disconnect();
+      visibility.disconnect();
       dispose?.();
       window.removeEventListener('scroll', tune);
       window.removeEventListener('resize', tune);

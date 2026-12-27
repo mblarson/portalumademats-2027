@@ -6,7 +6,9 @@ export function ShopWave() {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const canvas = ref.current!;
-    const ctx = canvas.getContext('2d')!;
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    const ctx = context;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0, last = 0, visible = false, disposed = false;
     let width = 0, band = 0, depth = 0, speed = 0, size = 0;
@@ -60,6 +62,10 @@ export function ShopWave() {
       }
     }
     function tick(now:number) {
+      if (width < 768 && !drag && last && now - last < 32) {
+        frame = requestAnimationFrame(tick);
+        return;
+      }
       const dt = last ? Math.min(.08,(now-last)/1000) : 0;
       last=now;
       offsets.forEach((_,i)=>{
@@ -84,7 +90,7 @@ export function ShopWave() {
       depth=small?9:26;
       speed=small?50:75;
       size=small?32:width<960?42:width<1200?50:width<1440?60:70;
-      const dpr=Math.min(2,devicePixelRatio);
+      const dpr=Math.min(width < 768 ? 1.5 : 2,devicePixelRatio);
       canvas.width=Math.round(width*dpr);
       canvas.height=Math.round((band+depth)*2*dpr);
       ctx.scale(dpr,dpr);

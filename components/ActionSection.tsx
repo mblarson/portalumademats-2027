@@ -30,7 +30,10 @@ function CardClip({ name, label }: { name: 'lidera' | 'games' | 'jornada'; label
         video.pause();
         return;
       }
-      if (!video.hasAttribute('src')) video.src = `/${name}-card.mp4`;
+      if (!video.hasAttribute('src')) {
+        const variant = matchMedia('(max-width: 767px)').matches ? '-mobile' : '';
+        video.src = `/${name}-card${variant}.mp4`;
+      }
       video.play().catch(() => { /* Keep the poster if playback is blocked. */ });
     };
     const observer = new IntersectionObserver(([entry]) => {
