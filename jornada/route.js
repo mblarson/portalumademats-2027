@@ -7,21 +7,13 @@ export function position(u){
  return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))
  })
 }
-export function drawPath(c,pos,start,end,limit){
- const path=new Path2D(),lit=new Path2D()
- for(let j=start*14;j<=end*14;j++){
-  const n=j/14,[x,y]=pos(n)
-  path.lineTo(x,y)
-  if(n<=limit)lit.lineTo(x,y)
+export function trail(c,limit){
+ for(const [radius,color,y] of [[18,'#897039',4],[17,'#c48743',1],[14,'#ffcf74',0],[10,'#efb85f',0],[3,'#a26034',0]]){
+ c.fillStyle=color
+ for(let i=0;i<=1400;i+=radius===3?17:2){
+ let [x,h]=position(i/100)
+ if(x>534&&x<647)continue
+ c.fillStyle=i<=limit*100&&radius===3?"#fff6b3":color;c.fillRect(Math.round(x/3)*3-radius,Math.round(h/3)*3-radius+y,radius*2,radius*2)
  }
- c.save()
- c.lineJoin='round';c.lineCap='round'
- for(const [color,width] of [['#54331fc4',35],['#fce2a4',30],['#dea366',24]]){
-  c.strokeStyle=color;c.lineWidth=width;c.stroke(path)
  }
- c.setLineDash([2,20]);c.lineWidth=6
- c.strokeStyle='#985127';c.stroke(path)
- c.strokeStyle='#fffbe4';c.stroke(lit)
- c.restore()
 }
-export function trail(c,limit){drawPath(c,position,0,14,limit)}

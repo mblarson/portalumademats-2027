@@ -8,7 +8,7 @@ export default defineConfig({
   name:'jb-offline',
   generateBundle(_,bundle){
    const route=base.slice(0,-1)
-   const files=[route,...['index.html','celular.html','icon.png','icon192.png','app.webmanifest','origens.webp',...Object.keys(bundle).filter(k=>k.startsWith('assets/'))].map(k=>base+k)]
+   const files=[route,...['index.html','celular.html','icon.png','icon192.png','app.webmanifest','origens.png',...Object.keys(bundle).filter(k=>k.startsWith('assets/'))].map(k=>base+k)]
    this.emitFile({type:'asset',fileName:'sw.js',source:`
 const files=${JSON.stringify(files)},name='jb-portal-${Date.now()}'
 self.oninstall=e=>e.waitUntil(caches.open(name).then(c=>c.addAll(files)))

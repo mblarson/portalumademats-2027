@@ -1,4 +1,3 @@
-import {canExplore} from './exploration.js'
 import {url,key} from './portal-config.js'
 import {worlds} from './library.js'
 import {createClient} from '@supabase/supabase-js'
@@ -181,5 +180,5 @@ export async function account(apply,beforeUnlock){
  })
  setInterval(()=>{if(!document.hidden)sync()},15000)
  setTimeout(sync,0)
- return {stores,explore:await canExplore(claims.sub)}
+ return stores
 }

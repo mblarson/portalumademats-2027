@@ -50,10 +50,14 @@ export function effects(c,t,rewards,event,age,x,y){
  // A light veil clears from the base of the tower to its crown.
  if(!rewards.includes('babel')||event===4&&age<2){
   const edge=event===4?420-age*200:420
-  const mist=c.createRadialGradient(1460,edge/2,0,1460,edge/2,edge*.65)
-  mist.addColorStop(0,'rgba(237,248,255,.37)')
-  mist.addColorStop(1,'rgba(237,248,255,0)')
-  c.fillStyle=mist;c.fillRect(1170,0,502,500)
+  for(let row=0;row<edge;row+=8){
+   const half=52+row*.34
+   for(let col=-half;col<half;col+=8){
+    const fade=Math.min(1,(half-Math.abs(col))/48,row/65,(edge-row)/55)
+    c.globalAlpha=fade*(.27+.08*Math.sin(t+row*.04+col*.018))
+    pixel(1460+col,row,8,8,'#e6f4ff')
+   }
+  }
   c.globalAlpha=1
  }
  if(event===4&&age<2){
