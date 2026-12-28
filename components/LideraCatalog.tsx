@@ -1,3 +1,4 @@
+import {filePrefix} from '../lib/lideraUpload';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronLeft, ChevronRight, CircleCheck, FileText, LogOut, Play, Plus, Search, X } from 'lucide-react';
 import type { Orientation, Props } from './LideraView';
@@ -25,6 +26,10 @@ function media(link:string) {
   try {
     const url = new URL(link, 'https://portal.invalid');
     if (!['http:','https:'].includes(url.protocol)) return {};
+    if(link?.startsWith(filePrefix)){
+      const path=url.searchParams.get('file')||'';
+      return {link,video:/\.(mp4|webm)$/.test(path),image:/\.(jpg|webp|png)$/.test(path),pdf:path.endsWith('.pdf')};
+    }
     const host=url.hostname.replace(/^(www\.|m\.)/,'');
     const path=url.pathname.split('/');
     const id=host==='youtu.be'?path[1]:host==='youtube.com'?(url.searchParams.get('v')||path[2]):null;
@@ -107,7 +112,9 @@ function Course({item,index,initial,state,update,close}:{
       {file ? <>
         <div className="ld-player" key={active}>
           {source.embed ? <iframe title={file.name} src={source.embed} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen/> :
-           source.video ? <video controls playsInline src={source.link}/> :
+           source.video ? <video controls playsInline preload="metadata" src={source.link}/> :
+           source.image ? <img className="ld-attachment" src={source.link} alt={file.name}/> :
+           source.pdf ? <iframe className="ld-pdf" title={file.name} src={source.link}/> :
            <div><FileText size={36}/><h2>{file.name}</h2>{file.text && <p>{file.text}</p>}
            {source.link && <a className="ld-primary" href={source.link} target="_blank" rel="noopener noreferrer">Abrir material <ArrowUpRight/></a>}</div>}
         </div>
@@ -118,7 +125,7 @@ function Course({item,index,initial,state,update,close}:{
             <button className="ld-primary" aria-pressed={completed} onClick={()=>update({done:completed?done.filter(k=>k!==keyOf(file)):[...done,keyOf(file)]})}>
               <CircleCheck size={18}/>{completed?'Concluída':'Marcar como concluída'}</button>
             {active+1<files.length && <button className="ld-secondary" onClick={()=>open(active+1)}>Próxima aula <ChevronRight size={18}/></button>}
-            {source.link && (source.embed||source.video) && <a href={source.link} target="_blank" rel="noopener noreferrer">Abrir em nova aba <ArrowUpRight size={17}/></a>}
+            {source.link && (source.embed||source.video||source.image||source.pdf) && <a href={source.link} target="_blank" rel="noopener noreferrer">Abrir em nova aba <ArrowUpRight size={17}/></a>}
           </div>
         </div>
       </> : <>

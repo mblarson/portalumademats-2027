@@ -11,7 +11,7 @@ export async function publishedOrientations(): Promise<Orientation[]> {
 
   const {data: files, error: fileError} = await supabase.from('lidera_materials')
     .select('orientation_id,name,link')
-    .in('orientation_id', data.map(item => item.id));
+    .in('orientation_id', data.map(item => item.id)).order('created_at');
   if (fileError) throw fileError;
   return data.map(item => ({
     ...item,

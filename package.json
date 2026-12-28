@@ -27,7 +27,8 @@
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
     "tailwindcss": "^3.4.19",
-    "three": "^0.180.0"
+    "three": "^0.180.0",
+    "tus-js-client": "^4.3.1"
   },
   "devDependencies": {
     "@types/canvas-confetti": "^1.9.0",

@@ -138,3 +138,20 @@
  .vis-key{gap:10px;font-size:12px}
  .vis-plot small{font-size:10px}
 }
+
+.ld-files{display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.ld-files h4{font-size:19px;font-weight:800}
+.ld-files p{font-size:13px;color:#c3d4ca;overflow-wrap:anywhere}
+.ld-files [role=alert]{color:#ffb9a1}
+.ld-add,.ld-file>div{display:flex;gap:8px;align-items:center}
+.ld-add{flex-wrap:wrap}
+.ld-add :is(button,label){display:flex;align-items:center;justify-content:center;gap:8px;position:relative;flex:auto;cursor:pointer;min-height:46px;border:1px solid #c6ff00;color:#c6ff00;border-radius:12px;font-weight:700;font-size:14px}
+.ld-add label{background:#c6ff00;color:#07180f}
+.ld-add label:focus-within{outline:2px solid white}
+.ld-add input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.ld-file{background:#0003;border:1px solid #ffffff24;padding:12px;border-radius:12px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.ld-file input{min-width:0;width:100%;border-radius:8px;padding:10px;background:#0006;font-size:15px}
+.ld-file button{padding:7px}
+.ld-file button:disabled{opacity:.25}
+.ld-file button:last-child{color:#ffae9e}
+@media(max-width:540px){.ld-file>div{flex-wrap:wrap}.ld-file input{flex:1 0 100%}.ld-file strong{margin-right:auto}}

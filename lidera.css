@@ -214,3 +214,5 @@ div.ld-back:after{content:'';position:absolute;inset:0;background:radial-gradien
 }
 @media(min-width:1150px){.ld-rail{--cols:4}}
 @media(min-width:1700px){.ld-rail{--cols:5}}
+.ld-player .ld-attachment{max-width:100%;max-height:70dvh;object-fit:contain}
+.ld-player iframe.ld-pdf{height:62dvh;aspect-ratio:auto;border:none}

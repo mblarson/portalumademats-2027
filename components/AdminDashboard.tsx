@@ -1,3 +1,5 @@
+import {LideraAttachments, type Material} from './LideraAttachments';
+import {filePrefix,materialRequest,uploadFile} from '../lib/lideraUpload';
 import { AdminAccess, AdminLogo } from './AdminAccess';
 import {ArrowUpRight,LogOut} from 'lucide-react';
 
@@ -1059,14 +1061,27 @@ const LideraAdmin: React.FC = () => {
         return top ? { sector: top[0], count: top[1] } : null;
     }, [leaders]);
 
+    const [sending,setSending]=useState('');
+    const controller=useRef<AbortController|null>(null);
+    const original=useRef<string[]>([]);
+    useEffect(()=>()=>controller.current?.abort(),[]);
+    const release=async (links:string[])=>{
+        const results=await Promise.allSettled([...new Set(links)].filter(link=>link.startsWith(filePrefix))
+          .map(remove=>materialRequest({remove})));
+        if(results.some(r=>r.status==='rejected')) alert('Alguns anexos permanecem armazenados. Eles podem estar em uso em outra aula.');
+    };
+
     const handleNew = () => {
         setRlsError(null);
+        original.current=[];
         setEditingOrientation({ title: '', subtitle: '', comment: '', is_published: false, materials: [], cover_url: '' });
     };
 
     const handleEdit = async (ori: any) => {
         setRlsError(null);
-        const { data: materials } = await supabase.from('lidera_materials').select('*').eq('orientation_id', ori.id);
+        const { data: materials,error } = await supabase.from('lidera_materials').select('*').eq('orientation_id', ori.id).order('created_at');
+        if(error)return alert('Não foi possível carregar os materiais. Tente novamente.');
+        original.current=materials.map(m=>m.link).filter(Boolean);
         setEditingOrientation({ ...ori, materials: materials || [] });
     };
 
@@ -1094,25 +1109,51 @@ const LideraAdmin: React.FC = () => {
     };
 
     const handleSave = async () => {
-        if (!editingOrientation.title) return alert("Informe o título.");
+        if (controller.current || isUploading) return;
+        if (!editingOrientation.title.trim()) return alert('Informe o título.');
+        const list:Material[]=editingOrientation.materials;
+        if(list.some(m=>!m.name.trim()||(!m.file&&!/^https?:\/\/[^\s]+$/i.test(m.link.trim()))))
+            return alert('Informe o nome e um link válido para cada material ou anexe um arquivo.');
+        const task=new AbortController();
+        controller.current=task;
         setIsSaving(true);
+        const uploaded:string[]=[];
+        let saving=false;
         try {
-            const { materials, ...oriData } = editingOrientation;
-            const { data: savedOri, error: oriError } = await supabase.from('lidera_orientations').upsert({ ...oriData }, { onConflict: 'id' }).select().single();
-            if (oriError) throw oriError;
-            await supabase.from('lidera_materials').delete().eq('orientation_id', savedOri.id);
-            if (materials.length > 0) {
-                const materialsToInsert = materials.map((m: any) => ({ orientation_id: savedOri.id, name: m.name, link: m.link }));
-                await supabase.from('lidera_materials').insert(materialsToInsert);
+            const materials=[];
+            for(const m of list){
+                if(m.file)setSending(m.name+' • Preparando…');
+                const link=m.file ? await uploadFile(m.file,n=>setSending(m.name+' • '+n+'%'),task.signal) : m.link.trim();
+                if(m.file)uploaded.push(link);
+                materials.push({name:m.name.trim(),link});
             }
-            alert("Publicação salva!"); setEditingOrientation(null); fetchOrientations();
-        } catch (e: any) { alert("Erro ao salvar: " + e.message); }
-        finally { setIsSaving(false); }
+            task.signal.throwIfAborted();
+            saving=true;
+            setSending('');
+            await materialRequest({course:{...editingOrientation,materials}});
+            const removed=original.current.filter(link=>!materials.some(m=>m.link===link));
+            setEditingOrientation(null);
+            fetchOrientations();
+            await release(removed);
+            alert('Publicação salva!');
+        } catch (e:any) {
+            await release(uploaded);
+            alert(saving?'Não foi possível confirmar a gravação. Reabra o curso antes de tentar novamente.':e.message);
+        } finally {
+            controller.current=null;
+            setSending('');
+            setIsSaving(false);
+        }
     };
 
     const handleDelete = async (id: string) => {
         if (!confirm("Excluir permanentemente?")) return;
-        try { await supabase.from('lidera_orientations').delete().eq('id', id); fetchOrientations(); setEditingOrientation(null); }
+        try {
+            const {error}=await supabase.from('lidera_orientations').delete().eq('id', id);
+            if(error)throw error;
+            await release(original.current);
+            fetchOrientations(); setEditingOrientation(null);
+        }
         catch (e) { alert("Erro ao excluir."); }
     };
 
@@ -1228,7 +1269,11 @@ const LideraAdmin: React.FC = () => {
             ) : (
                 <div className="space-y-6">
                     {editingOrientation ? (
-                        <div className="max-w-4xl mx-auto bg-[#1a1a1a] border-2 border-brand-neon p-6 md:p-8 rounded-[2rem] space-y-6 shadow-2xl relative overflow-hidden">
+                        <div className="relative max-w-4xl mx-auto">
+                        {isSaving&&<div className="fixed bottom-6 left-4 right-4 z-50 text-center bg-black text-white p-4 rounded-xl" role="status">
+                            {sending||'Salvando…'} {sending&&<button className="ml-4 underline" onClick={()=>controller.current?.abort()}>Cancelar envio</button>}
+                        </div>}
+                        <fieldset disabled={isSaving} className="min-w-0 max-w-4xl mx-auto bg-[#1a1a1a] border-2 border-brand-neon p-6 md:p-8 rounded-[2rem] space-y-6 shadow-2xl relative overflow-hidden">
                             <div className="flex items-center justify-between">
                                 <button onClick={() => setEditingOrientation(null)} className="text-white/50 hover:text-white uppercase font-bold text-xs flex items-center gap-2"><ArrowLeft size={14} /> Voltar</button>
                                 <div className="flex items-center gap-4">
@@ -1251,21 +1296,13 @@ const LideraAdmin: React.FC = () => {
                                 </div>
                                 <textarea value={editingOrientation.comment} onChange={(e) => setEditingOrientation({...editingOrientation, comment: e.target.value})} placeholder="Conteúdo" className="md:col-span-2 bg-black border border-white/10 rounded-xl p-4 text-white focus:border-brand-neon outline-none h-40 resize-none" />
                             </div>
-                            <div className="space-y-4">
-                                <h4 className="text-white font-display uppercase tracking-widest text-sm">Links de Apoio</h4>
-                                {editingOrientation.materials.map((mat: any, idx: number) => (
-                                    <div key={idx} className="flex gap-3 bg-black/40 p-4 rounded-xl border border-white/5">
-                                        <input type="text" value={mat.name} onChange={(e) => { const newMats = [...editingOrientation.materials]; newMats[idx].name = e.target.value; setEditingOrientation({...editingOrientation, materials: newMats}); }} placeholder="Nome" className="flex-1 bg-[#1a1a1a] border border-white/10 rounded-lg p-3 text-xs text-white" />
-                                        <input type="text" value={mat.link} onChange={(e) => { const newMats = [...editingOrientation.materials]; newMats[idx].link = e.target.value; setEditingOrientation({...editingOrientation, materials: newMats}); }} placeholder="URL" className="flex-[2] bg-[#1a1a1a] border border-white/10 rounded-lg p-3 text-xs text-white" />
-                                        <button onClick={() => setEditingOrientation({...editingOrientation, materials: editingOrientation.materials.filter((_:any, i:number) => i !== idx)})} className="p-3 text-red-500 hover:bg-red-500/10 rounded-lg"><Trash2 size={18} /></button>
-                                    </div>
-                                ))}
-                                <button onClick={() => setEditingOrientation({...editingOrientation, materials: [...editingOrientation.materials, {name: '', link: ''}]})} className="w-full py-3 border-2 border-dashed border-white/10 rounded-xl text-white/30 uppercase text-[9px] font-bold tracking-widest flex items-center justify-center gap-2"><Plus size={14} /> Novo Material</button>
-                            </div>
+                            <LideraAttachments items={editingOrientation.materials}
+                                change={materials=>setEditingOrientation(prev=>({...prev,materials}))}/>
                             <div className="flex items-center gap-3 bg-white/5 p-4 rounded-2xl">
                                 <button onClick={() => setEditingOrientation({...editingOrientation, is_published: !editingOrientation.is_published})} className={`w-12 h-6 rounded-full relative p-1 transition-colors ${editingOrientation.is_published ? 'bg-brand-neon' : 'bg-white/20'}`}><motion.div animate={{ x: editingOrientation.is_published ? 24 : 0 }} className="w-4 h-4 bg-white rounded-full shadow-lg" /></button>
                                 <span className="text-xs font-bold uppercase tracking-widest">{editingOrientation.is_published ? 'Visível no Portal' : 'Rascunho'}</span>
                             </div>
+                        </fieldset>
                         </div>
                     ) : (
                         <>
