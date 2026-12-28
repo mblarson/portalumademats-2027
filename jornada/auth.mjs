@@ -37,6 +37,7 @@ try{
  await p.keyboard.press('Escape')
  assert(await p.isVisible('#login'))
  assert(!await p.isVisible('#begin'))
+
  await p.evaluate(()=>localStorage.setItem('jornada:v2:origens',JSON.stringify({read:['Gênesis 1'],rewards:[],unlocked:0})))
  await p.click('#login')
  await p.waitForFunction(()=>document.querySelector('#identity')?.textContent.includes('ana@'))
@@ -56,6 +57,7 @@ try{
  await p.click('#skipGuide')
  await p.click('#begin');await p.waitForTimeout(400)
  await p.waitForFunction(()=>document.querySelector('#total').textContent==='9%')
+ assert(await p.isDisabled('#next'), 'A conta comum não pode pular a etapa')
  await p.click('#accountTab')
  assert.equal(await p.innerText('#identity'),user.email)
  await p.click('#help')
