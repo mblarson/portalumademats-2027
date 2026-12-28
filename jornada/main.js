@@ -135,6 +135,10 @@ function hud(){
  $('#reset').hidden=overview
  $('#atlas').textContent=overview?'Região':'Mapa'
  $("#advanceHint").hidden=overview
+ const backWorld=explore&&!overview&&target===0&&wi>0
+ const nextWorld=explore&&!overview&&target===stages.length-1&&wi<unlocked()
+ $('#prev').ariaLabel=backWorld?'Mundo anterior':'Voltar'
+ $('#next').ariaLabel=nextWorld?'Próximo mundo':'Avançar'
  if(overview){
   $('#ref').textContent='MUNDO '+(selected+1)+' · '+(selected<=unlocked()?'ENTRAR':'BLOQUEADO')
   $('strong').textContent=worlds[selected].title
@@ -154,9 +158,9 @@ function hud(){
  $('#ref').textContent=current.reference.toUpperCase()
  if(stages.length>8)$('section').textContent='Etapa '+(target+1)+' de '+stages.length
  else $('section').innerHTML=stages.map((_,i)=>'<i class="'+(game.earned(i)?(game.ready(i)?'on':'review'):'')+'"></i>').join('')
- $('#prev').disabled=busy()||target===0
- $('#next').disabled=busy()||target>=pointLimit()
- if(explore)$('#advanceHint').textContent=preview()?'Exploração • use as setas':'Ler • use as setas para explorar'
+ $('#prev').disabled=busy()||(target===0&&!backWorld)
+ $('#next').disabled=busy()||(target>=pointLimit()&&!nextWorld)
+ if(explore)$('#advanceHint').textContent=nextWorld?'Ler • próximo mundo →':backWorld?'← Mundo anterior • Ler':preview()?'Exploração • use as setas':'Ler • use as setas para explorar'
  $('#read').disabled=busy()
  $('#reset').disabled=busy()||target===0
  $('#pause').innerHTML='<svg viewBox="0 0 16 16"><path d="'+(paused?'M3 1v14l11-7z':'M3 2h4v12H3zM10 2h4v12h-4z')+'"/></svg>'
@@ -239,8 +243,17 @@ $('#close').onclick=()=>panel.close()
 $('#medal').onclick=()=>showAward(false)
 $('#read').onclick=()=>overview?enter(selected):read()
 $('#pause').onclick=()=>{paused=!paused;hud();$('#pause').style.opacity=paused?.65:1}
-$('#prev').onclick=()=>go((overview?selected:target)-1)
-$('#next').onclick=()=>go((overview?selected:target)+1)
+function stepBy(direction){
+ if(overview)return go(selected+direction)
+ const next=target+direction
+ if(!explore||busy()||(next>=0&&next<stages.length))return go(next)
+ const world=wi+direction
+ if(world<0||world>unlocked())return
+ $('#prev').disabled=$('#next').disabled=true
+ return enter(world,undefined,direction>0?0:worlds[world].stages.length-1)
+}
+$('#prev').onclick=()=>stepBy(-1)
+$('#next').onclick=()=>stepBy(1)
 $('#reset').onclick=()=>go(0)
 function hit(e){
  const m=c.getTransform()
@@ -265,11 +278,29 @@ canvas.onpointermove=e=>canvas.style.cursor=!busy()&&hit(e)>=0?'pointer':'defaul
 function mapScale(w,h){
  return (portrait?w/1672:Math.max(w/1672,h/941))*zoom
 }
-function portraitScene(scale,x,y){
- // Only the trail scrolls through long worlds. Never mirror the scenery.
- const left=Math.max(1672*scale-canvas.width,0)
- c.setTransform(scale,0,0,scale,Math.min(0,Math.max(-left,x)),y)
- paintPortrait(c,art,portrait.height)
+// Extend the scenery beyond the end stops so the camera can follow even
+// the short opening route. Keep the same transform for art, path and hit tests.
+function portraitScene(left,right,margin,time,age,x,y){
+ const pages=width/1672
+ const span=(width+2*margin)/pages
+ const first=Math.max(0,Math.floor((left+margin)/span))
+ const end=Math.min(pages,Math.ceil((right+margin)/span))
+ for(let j=first;j<end;j++){
+  c.save()
+  c.translate((j+j%2)*span-margin,0)
+  c.scale((j%2?-1:1)*span/1672,1)
+  paintPortrait(c,art,portrait.height)
+  c.scale(1,portrait.height/941)
+  if(wi)weather(c,wi+1,time,game,j)
+  else ambient(c,time)
+  c.restore()
+ }
+ if(!wi){
+  c.save()
+  c.scale(1,portrait.height/941)
+  effects(c,time,state.rewards,event,age,x,y*941/portrait.height)
+  c.restore()
+ }
 }
 const frameInterval=basic?32:1000/45
 function frame(now){
@@ -300,23 +331,21 @@ function frame(now){
  }
  let [x,y]=position(u)
  let w=canvas.width,h=canvas.height,s=mapScale(w,h)
- const offset=(i,size,max,p)=>{
+ const offset=(i,size,max,p,margin=0)=>{
  camera[i]+=(p+pan[i]-camera[i])*(prefs.reduce?1:1-Math.exp(-dt*5))
  if(max*s<size)return Math.round((size-max*s)/2)
- return Math.round(Math.max(size-max*s,Math.min(0,size/2-camera[i]*s)))
+ return Math.round(Math.max(size-(max+margin)*s,Math.min(margin*s,size/2-camera[i]*s)))
  }
- const dx=offset(0,w,width,x),dy=offset(1,h,portrait?.height||941,y-130)
+ const margin=portrait?Math.min(510,width*.18):0
+ // On a one-page route, share the movement between the hero and camera
+ // instead of pinning the view to either edge for several stops.
+ const follow=portrait&&width===1672?Math.min(1,.45+(zoom-1)):1
+ const focusX=width/2+(x-width/2)*follow
+ const dx=offset(0,w,width,focusX,margin),dy=offset(1,h,portrait?.height||941,y-130)
  c.setTransform(s,0,0,s,dx,dy)
  const time=prefs.reduce?0:t
  if(portrait){
-  portraitScene(s,dx,dy)
-  c.save();c.scale(1,portrait.height/941)
-  if(!wi){
-   ambient(c,time)
-   effects(c,time,state.rewards,event,age,x,y*941/portrait.height)
-  }else weather(c,wi+1,time,game,0)
-  c.restore()
-  c.setTransform(s,0,0,s,dx,dy)
+  portraitScene(-dx/s,(w-dx)/s,margin,time,age,x,y)
   const step=(width-354)/(stops.length-1)
   const start=wi?Math.max(0,Math.floor((-dx/s-190)/step)):0
   const end=wi?Math.min(stops.length-1,Math.ceil(((w-dx)/s)/step)):14
@@ -446,12 +475,16 @@ async function load(id){
  if(!prefs.reduce&&!portrait)canvas.animate([{opacity:.25,transform:'scale('+ (id===14?1.15:.9)+')'},{opacity:1,transform:'none'}],{duration:470})
  return true
 }
-async function enter(i,stage){
+async function enter(i,stage,explorationPoint){
  if(i>unlocked()||!await load(i))return
  overview=false;cross=null;wi=i;selected=i
  game=games[i];state=game.state;stages=worlds[i].stages
  ;({position:basePosition,stops,width,trail}=route(worlds[i]))
- u=state.position;target=index=state.target;camera=position(u);camera[1]-=130
+ // Crossing a world boundary in exploration only moves the local cursor.
+ const jump=explore&&explorationPoint!==undefined
+ target=index=jump?explorationPoint:state.target
+ u=jump?stops[target]:state.position
+ camera=position(u);camera[1]-=130
  zoom=1;pan=[0,0];start=-100;event=-1;celebrate=paused=skip=openOnArrival=false
  $('#medal').innerHTML=badge(i);$('#medal').ariaLabel=worlds[i].seal
  canvas.ariaLabel=worlds[i].title
@@ -490,7 +523,7 @@ function drawAtlas(dt){
   return Math.min(0,Math.max(size-(i?(portrait?.height||941):1672)*s,size/2-s*camera[i]))
  })
  c.setTransform(s,0,0,s,...offsets)
- if(portrait)portraitScene(s,...offsets)
+ if(portrait)paintPortrait(c,art,portrait.height)
  else c.drawImage(art,0,3,art.width,art.height-6,0,0,1672,941)
  const max=unlocked()
  road(c,point,0,13,max)
