@@ -69,12 +69,20 @@ let t=0,u=state.position,target=state.target,index=target,paused=false,last=perf
 let camera=position(u),event=-1,start=-100,saved=0,openOnArrival=false,celebrate=false
 camera[1]-=130
 const busy=()=>u!==stops[target]||t-start<1.55
+let mobile=false,density=1
 function resize(){
- canvas.width=innerWidth;canvas.height=innerHeight
+ const next=!!getComputedStyle(document.body).getPropertyValue('--mobile-map')
+ if(mobile!==next){zoom=1;pan=[0,0]}
+ mobile=next
+ density=mobile?Math.min(2,devicePixelRatio||1):1
+ const w=Math.round(canvas.clientWidth*density),h=Math.round(canvas.clientHeight*density)
+ if(!w||!h||canvas.width===w&&canvas.height===h)return
+ canvas.width=w;canvas.height=h
  c.imageSmoothingEnabled=true
 }
 resize()
 window.onresize=resize
+new ResizeObserver(resize).observe(canvas)
 function milestones(){
  const first=games[0]
  const reached=[25,50,75,100].filter(x=>total()*100>=1189*x&&!first.state.rewards.includes('bible-'+x))
@@ -201,17 +209,21 @@ $('#pause').onclick=()=>{paused=!paused;hud();$('#pause').style.opacity=paused?.
 $('#prev').onclick=()=>go((overview?selected:target)-1)
 $('#next').onclick=()=>go((overview?selected:target)+1)
 $('#reset').onclick=()=>go(0)
-let miniTop=0
 function hit(e){
- const p=new DOMPoint(e.offsetX,e.offsetY).matrixTransform(c.getTransform().inverse())
- if(overview&&canvas.width<canvas.height&&e.offsetY>=miniTop-3&&e.offsetY<=miniTop+77){
-  const m=Math.min(.16,(canvas.width-50)/1672)
-  return mapPoints.map(([x,y],i)=>[i,Math.hypot(e.offsetX-canvas.width/2-(x-836)*m,e.offsetY-miniTop-(y-150)*m*.75)]).sort((a,b)=>a[1]-b[1])[0][0]
+ const transform=c.getTransform()
+ const p=new DOMPoint(e.offsetX*density,e.offsetY*density).matrixTransform(transform.inverse())
+ const reach=mobile?21*density/transform.a:0
+ if(overview){
+  let best=-1,distance=Math.max(85,reach)
+  mapPoints.forEach(([x,y],i)=>{
+   const d=Math.hypot(x-p.x,y-p.y)
+   if(d<distance){best=i;distance=d}
+  })
+  return best
  }
- if(overview)return mapPoints.findIndex(([x,y])=>Math.hypot(x-p.x,y-p.y)<85)
  return stops.findIndex((v,i)=>{
   const [x,y]=position(v)
-  return i<=pointLimit()&&Math.abs(p.x-x)<65&&p.y>y-(i===index?180:60)&&p.y<y+55
+  return i<=pointLimit()&&Math.abs(p.x-x)<Math.max(65,reach)&&p.y>y-(i===index?(mobile?300:190):Math.max(60,reach))&&p.y<y+Math.max(55,reach)
  })
 }
 canvas.onclick=e=>{if(!dragged)go(hit(e),true)}
@@ -220,17 +232,16 @@ canvas.onpointermove=e=>canvas.style.cursor=!busy()&&hit(e)>=0?'pointer':'defaul
 const background=document.createElement('canvas')
 let backgroundArt
 function mapScale(w,h){
- const portrait=w<h&&w<1024
- const scale=Math.max(w/1672,h/941*(portrait ? .56 : 1))*zoom
- if(scale*941<h){
+ const scale=(mobile?Math.min(w/1672,h/941):Math.max(w/1672,h/941))*zoom
+ if(scale*941<h||scale*1672<w){
   if(backgroundArt!==art||background.width!==w||background.height!==h){
    backgroundArt=art
    background.width=w
    background.height=h
    const ctx=background.getContext('2d')
-   const span=(h+48)*1672/941
+   const span=Math.max(w+48,(h+48)*1672/941)
    ctx.filter='blur(10px) brightness(52%)'
-   ctx.drawImage(art,(w-span)/2,-24,span,h+48)
+   ctx.drawImage(art,(w-span)/2,(h-span*941/1672)/2,span,span*941/1672)
   }
   c.resetTransform()
   c.drawImage(background,0,0)
@@ -297,8 +308,18 @@ function frame(now){
  const step=(width-354)/(stops.length-1)
  road(c,position,Math.max(0,Math.floor((left-195)/step)),Math.min(stops.length-1,Math.ceil((left+w/s)/step)),pointLimit())
  }
- stops.forEach((v,i)=>marker(c,...position(v),game.earned(i)||i===index&&!delta,i===index&&!delta,i<=pointLimit()))
- pilgrim(c,x,y-(age<1.3&&!prefs.reduce?Math.abs(Math.sin(age*7))*42:0),time,delta,dir,age<1.3&&!prefs.reduce)
+ const factor=mobile?Math.max(1,Math.min(1.65,0.36*density/s)):1
+ const originX=c.getTransform().e
+ stops.forEach((v,i)=>{
+  const [px,py]=position(v)
+  if(px*s+originX < -90*s||px*s+originX>w+90*s)return
+  c.save();c.translate(px,py);c.scale(factor,factor)
+  marker(c,0,0,game.earned(i)||i===index&&!delta,i===index&&!delta,i<=pointLimit())
+  c.restore()
+ })
+ c.save();c.translate(x,y);c.scale(factor,factor)
+ pilgrim(c,0,-(age<1.3&&!prefs.reduce?Math.abs(Math.sin(age*7))*42:0),time,delta,dir,age<1.3&&!prefs.reduce)
+ c.restore()
  if(panel.open){
   c.fillStyle='#723f2a';c.fillRect(x+10,y-70,55,42)
   c.fillStyle='#ffefa7';c.fillRect(x+13,y-68,49,36)
@@ -352,6 +373,9 @@ function setup(){
   touch.set(e.pointerId,[e.clientX,e.clientY])
  }
  const limit=z=>Math.max(1,Math.min(3,z))
+ $('#smaller').onclick=()=>{zoom=limit(zoom-.5)}
+ $('#larger').onclick=()=>{zoom=limit(zoom+.5)}
+ $('#fitMap').onclick=()=>{zoom=1;pan=[0,0]}
  canvas.addEventListener('pointermove',e=>{
   const old=touch.get(e.pointerId)
   if(!old||cross)return
@@ -364,7 +388,7 @@ function setup(){
    if(gap)zoom=limit(zoom*d/gap)
    gap=d
   }else{
-   const s=c.getTransform().a
+   const s=c.getTransform().a/density
    const point=overview?mapPoints[selected]:position(u)
    pan[0]=Math.max(-point[0],Math.min((overview?1672:width)-point[0],pan[0]-dx/s))
    pan[1]=Math.max(-point[1],Math.min(941-point[1],pan[1]-dy/s))
@@ -383,7 +407,9 @@ async function load(id){
   return false
  }
  if(sceneId!==seq)return false
- art=img;toast.hidden=true;toast.dataset.type=''
+ art=img
+ document.body.style.setProperty('--landscape','url("'+art.src+'")')
+ toast.hidden=true;toast.dataset.type=''
  if(!prefs.reduce)canvas.animate([{opacity:.25,transform:'scale('+ (id===14?1.15:.9)+')'},{opacity:1,transform:'none'}],{duration:470})
  return true
 }
@@ -428,7 +454,7 @@ function drawAtlas(dt){
  const offsets=focus.map((v,i)=>{
   camera[i]+=(v+pan[i]-camera[i])*(prefs.reduce?1:1-Math.exp(-dt*6))
   const size=i?h:w
-  if(i&&941*s<h)return Math.round((h-941*s)/2)
+  if((i?941:1672)*s<size)return Math.round((size-(i?941:1672)*s)/2)
   return Math.min(0,Math.max(size-(i?941:1672)*s,size/2-s*camera[i]))
  })
  c.setTransform(s,0,0,s,...offsets)
@@ -443,31 +469,28 @@ function drawAtlas(dt){
    c.fillStyle=mist;c.fillRect(x-138,y-138,276,276)
    c.restore()
   }
+  if(mobile){
+   const r=Math.min(80,Math.max(50,14*density/s))
+   c.beginPath();c.arc(x,y,r,0,2*Math.PI)
+   c.fillStyle=selected===i?'#ffda78':i<=max?'#125761':'#192541'
+   c.fill();c.lineWidth=7;c.strokeStyle='#fff1c5';c.stroke()
+   c.fillStyle=selected===i?'#162641':'#fff1c5'
+   c.font='bold '+Math.round(r*1.08)+'px system-ui';c.textAlign='center'
+   c.fillText(String(i+1),x,y+r*.37)
+   return
+  }
   marker(c,x,y,i<=earnedLimit(),i===wi&&!cross,i<=max)
   c.fillStyle=selected===i?'#ffcf58':'#182542';c.fillRect(x-34,y+42,68,39)
   c.fillStyle=selected===i?'#192541':'#fff5c5';c.font='bold 32px system-ui';c.textAlign='center'
   c.fillText(String(i+1).padStart(2,'0'),x,y+73)
  })
- if(w<h){
-  c.save();c.setTransform(1,0,0,1,0,0)
-  miniTop=Math.floor($('footer').getBoundingClientRect().top)-90
-  const mini=Math.min(0.16,(w-50)/1672)
-  c.fillStyle='#182441';c.fillRect(w/2-836*mini-3,miniTop-3,1672*mini+6,456*mini+6)
-  c.drawImage(art,0,art.height*.15,art.width,art.height*.72,w/2-836*mini,miniTop,1672*mini,456*mini)
-  for(const [i,[x,y]] of mapPoints.entries()){
-   c.fillStyle=i===selected?'#ffba22':i<=max?'#fff9c9':'#445776'
-   c.strokeStyle='#14172c';c.lineWidth=2
-   const a=w/2+(x-836)*mini,b=miniTop+(y-150)*mini*.75,r=i===selected?7:4
-   c.fillRect(a-r,b-r,r*2,r*2);c.strokeRect(a-r,b-r,r*2,r*2)
-  }
-  c.restore()
- }
  if(cross&&[2,9,10,12].includes(wi)){
   c.fillStyle='#683720';c.fillRect(hero[0]-84,hero[1],168,20)
   c.fillStyle='#ce8647';c.fillRect(hero[0]-69,hero[1]+20,138,15)
  }
- pilgrim(c,...hero,prefs.reduce?0:t,!!cross,1)
- if(cross){
+ const lift=mobile?Math.min(80,Math.max(50,14*density/s)):0
+ pilgrim(c,hero[0],hero[1]-lift,prefs.reduce?0:t,!!cross,1)
+ if(cross&&!mobile){
   c.setTransform(1,0,0,1,0,0)
   c.font='bold '+Math.min(28,w/16)+'px system-ui'
   c.textAlign='center';c.fillStyle='#172341ea';c.fillRect(0,h*.24,w,50)

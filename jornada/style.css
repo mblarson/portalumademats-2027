@@ -123,3 +123,86 @@ body:not(.locked) .welcomeBrand{display:none}
 .motto{margin:7px 0 16px;font-size:16px}
 .locked #account>small{font-size:clamp(19px,6vw,26px);letter-spacing:.04em;margin-bottom:9px}
 @media(max-height:550px){#home h1{font-size:28px;margin:6px 0}.motto{margin:4px 0}}
+
+/* Keep the map and controls in separate tracks, including on notched phones. */
+@media (max-width:759px), (max-height:550px) and (max-width:1024px), (orientation:portrait) and (max-width:1024px) {
+ body:not(.locked){
+  --mobile-map:1;
+  height:100vh;height:100dvh;display:grid;
+  padding:max(12px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  gap:12px 6px;align-items:center;
+ }
+ body>canvas{position:static;grid-area:4/1/5/-1;min-width:0;min-height:0;border-radius:14px}
+ body #player,body nav,body #tools,body #accountTab,body footer,body aside,body output{
+  position:static;transform:none;zoom:1;max-width:100%;min-width:0
+ }
+ body #player{grid-area:1/1;height:auto;font-size:16px;padding:6px 8px}
+ #player svg{display:none}
+ #player #region,#player #total{font-size:clamp(13px,3.9vw,19px)}
+ body nav{grid-area:1/2;gap:6px;justify-self:end}
+ nav button{width:clamp(33px,10vw,44px);height:40px;padding:4px}
+ body #tools{grid-area:2/1/3/-1;gap:5px;margin-right:64px;max-width:calc(100% - 64px)}
+ #tools #skip{position:static}
+ #tools button,body #accountTab{padding:4px 6px;font-size:clamp(13px,3.6vw,16px);min-height:40px}
+ body #accountTab{grid-area:2/2;justify-self:end}
+ body aside,body output{grid-area:3/1/4/-1;justify-self:center;padding:4px 8px;font-size:14px}
+ body footer{grid-area:5/1/6/-1;justify-self:center;width:min(100%,480px);padding:9px 0}
+ #read strong{font-size:clamp(16px,4.6vw,21px)}
+ #read #advanceHint{font-size:14px;padding:5px}
+ #prev,#next{padding:6px;width:40px}
+}
+@media (orientation:landscape) and (max-height:550px) and (max-width:1024px) {
+ body:not(.locked){
+  grid-template-columns:minmax(0,1fr) clamp(204px,31vw,290px);
+  grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  gap:8px 12px;
+ }
+ body>canvas{grid-area:1/1/-1/2}
+ body #player{grid-area:1/2;padding:4px 6px}
+ body #player small{display:none}
+ #player #region,#player #total{font-size:13px}
+ body nav{grid-area:2/2;justify-self:start}
+ nav button{height:34px;width:36px}
+ body #accountTab{grid-area:2/2}
+ body #tools{grid-area:3/2;margin:0;max-width:100%;justify-content:space-between}
+ #tools button,body #accountTab{font-size:13px;padding:3px 4px;min-height:33px}
+ body aside,body output{grid-area:4/2;font-size:12px;padding:2px}
+ body footer{grid-area:5/2;padding:5px 0}
+ #read strong,#read section{font-size:13px}
+ #read #ref{font-size:11px}
+ #read #advanceHint{font-size:12px;padding:3px;margin:5px auto 2px}
+ #prev,#next{width:31px;padding:4px}
+}
+#mapZoom{display:none}
+@media (orientation:portrait) and (max-width:1024px) and (min-height:540px){
+ body:not(.locked){
+  grid-template-rows:auto auto auto minmax(0,min(56.27vw,100%)) auto auto;
+  align-content:space-evenly;
+  background:#12203c;
+  isolation:isolate;
+ }
+ body:not(.locked)::before{
+  content:"";position:fixed;inset:-32px;z-index:-1;pointer-events:none;
+  background:linear-gradient(#08132aaa,#12213b77,#08122ae0),var(--landscape,url('/origens.webp')) center/cover;
+  filter:blur(17px)
+ }
+ body #player{grid-area:3/1/4/-1;justify-content:center;background:transparent;box-shadow:none;border:none;text-align:center;max-width:none;padding:0}
+ #player #worldNo{font-size:12px;letter-spacing:3px}
+ #player #region{font-size:clamp(19px,6vw,30px);text-shadow:0 2px 5px #10152d}
+ body nav{grid-area:1/2}
+ body #accountTab{grid-area:1/1;justify-self:start}
+ body #tools{grid-area:2/1/3/-1;max-width:none;margin:0;justify-content:center;gap:8px}
+ body #tools button,body #accountTab,body nav button,body footer{border-radius:12px}
+ #tools #center{display:none}
+ body>canvas{width:100%;height:100%;box-shadow:0 0 0 2px #ffe1a1,0 8px 18px #09112766}
+ #mapZoom{grid-area:5/1/6/-1;display:flex;justify-content:center;align-items:center;gap:6px}
+ #mapZoom button{height:42px;min-width:44px;color:#ffe6a4;border:1px solid #ffe8ac99;background:#121f39ed;font:700 21px system-ui;border-radius:30px;padding:0}
+ #mapZoom #fitMap{font-size:14px;width:auto;padding:0 18px}
+ body footer{grid-area:6/1/7/-1}
+ body aside,body output{grid-area:5/1/6/-1;z-index:1}
+}
+@media (orientation:portrait) and (max-height:670px){
+ body:not(.locked){row-gap:6px}
+}

@@ -62,6 +62,11 @@ window.openingScreen=(()=>{
 })()
 </script>
 <canvas aria-label="Mapa de Origens"></canvas>
+<div id="mapZoom" role="group" aria-label="Tamanho do mapa">
+ <button id="smaller" aria-label="Diminuir mapa">−</button>
+ <button id="fitMap">Ajustar mapa</button>
+ <button id="larger" aria-label="Ampliar mapa">+</button>
+</div>
 <header id="player" role="button" tabindex="0" aria-label="Conta do jogador"><svg viewBox="0 0 22 18" width="46" fill="#e69638"><path d="M0 3h22v13h-9v2H9v-2H0z"/><path fill="#fff3bf" d="M2 1h6v1h2v12H8v-1H2zM20 1h-6v1h-2v12h2v-1h6z"/><path stroke="#ba7339" d="M6 3v7M4 5h4M14 5h4m-4 3h4"/></svg><div><small id="worldNo">MUNDO 01</small><span id="region">Origens</span> <span id="total"></span></div></header><button id="accountTab" aria-label="Abrir conta">Conta</button><output id="warning" hidden>Sem acesso ao salvamento local</output>
 <nav><button id="pause" aria-label="Pausar"></button><button id="medal" hidden aria-label="Selo das Origens"></button><button id="reset" aria-label="Voltar ao início" title="Voltar ao início sem apagar leituras"><svg viewBox="0 0 16 16"><path d="M2 1v6h6L6 5h5v1h1v5h-1v1H5v-2H2v3h2v2h8v-2h2V5h-2V3H5z"/></svg></button></nav>
 <footer><button id="prev" aria-label="Voltar"><svg viewBox="0 0 16 16"><path d="M12 1L4 8l8 7z"/></svg></button><button id="read"><small id="ref"></small><strong></strong><section></section><span id="advanceHint"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path fill="currentColor" d="M6 0h2v2h2v2h2v2h2v2h-4V6H8v8H6V6H4v2H0V6h2V4h2V2h2z"/></svg>Clique aqui para avançar</span></button><button id="next" aria-label="Avançar"><svg viewBox="0 0 16 16"><path d="M4 1l8 7-8 7z"/></svg></button></footer>
