@@ -200,16 +200,16 @@
  #action-section.video-dock #lidera-card:not(.show-artwork)>.lidera-clip,
  #action-section.video-dock #lidera-card:not(.show-artwork):after{visibility:hidden}
  #action-section.video-dock #lidera-card.show-artwork{background:#1a1008}
- #lidera-card.show-artwork>video{opacity:0;transition:opacity .45s ease}
- #lidera-card>video{z-index:1}
+ #lidera-card.show-artwork>:is(video,.clip-motion){opacity:0;transition:opacity .45s ease}
+ #lidera-card>:is(video,.clip-motion){z-index:1}
  #action-section #lidera-card .action-label{z-index:2}
- #lidera-card>video{
+ #lidera-card>:is(video,.clip-motion){
    inset:0 auto auto 0;width:100vw;height:100dvh;max-width:none;
    transform-origin:0 0;object-position:50% 40%;background:var(--ink);
    transform:var(--video-transform,translate3d(var(--origin-x),var(--origin-y),0));
    clip-path:var(--video-crop,inset(0 round 0px));
  }
- #lidera-card:not(.show-artwork)>video{will-change:transform,clip-path}
+ #lidera-card:not(.show-artwork)>:is(video,.clip-motion){will-change:transform,clip-path}
  .video-dock #lidera-card .action-label{opacity:var(--dock-label)}
 }
 
@@ -311,12 +311,12 @@
   #action-section.video-dock .max-container>div:first-child,
   #action-section.video-dock .pitch-score,
   #action-section.video-dock .grid>div:not(#lidera-card),
-  .video-dock #lidera-card .action-label,#lidera-card>video{
+  .video-dock #lidera-card .action-label,#lidera-card>:is(video,.clip-motion){
    animation:dock-intro auto linear both;
    animation-timeline:scroll(root block);
    animation-range:0px var(--dock-length)
   }
-  #lidera-card>video{animation-name:dock-video;animation-timing-function:cubic-bezier(.333,.667,.667,1)}
+  #lidera-card>:is(video,.clip-motion){animation-name:dock-video;animation-timing-function:cubic-bezier(.333,.667,.667,1)}
   #action-section.video-dock .max-container>div:first-child{animation-name:dock-heading}
   #action-section.video-dock .pitch-score{animation-name:dock-score}
   #action-section.video-dock .grid>div:not(#lidera-card){animation-name:dock-sides}
@@ -795,10 +795,8 @@ html:has(.route-options[open]){overflow:hidden}
 }
 .landing[data-lite=true] :is(.pilot,.journey-runner,.journey-stop img){filter:none}
 
-.landing .play-portal-video{
-  position:fixed;z-index:150;bottom:calc(14px + env(safe-area-inset-bottom));
-  left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;
-  min-height:44px;padding:10px 18px;border-radius:24px;background:var(--lime);
-  color:var(--ink);font:700 15px Satoshi,sans-serif;white-space:nowrap;
-  box-shadow:0 3px 16px #02061755;
-}
+/* Mirror the original video geometry, including the scroll into Lidera. */
+.clip-motion{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#action-section .grid #lidera-card>.clip-motion{object-position:50% 40%}
+#action-section video[data-replaced]{visibility:hidden}
+#action-section video::-webkit-media-controls-start-playback-button{display:none!important}

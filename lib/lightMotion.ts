@@ -1,8 +1,12 @@
+export function isIPhone() {
+  return /iPhone/i.test(navigator.userAgent) || navigator.platform === 'iPhone';
+}
+
 // Browsers can cap hardwareConcurrency for privacy. Never use it alone.
 export function lightMotion() {
   if (typeof navigator === 'undefined') return false;
   // Keep iPhone playback restrictions separate from hardware classification.
-  if (/iPhone/i.test(navigator.userAgent) || navigator.platform === 'iPhone') return false;
+  if (isIPhone()) return false;
   const device = navigator as Navigator & {deviceMemory?:number};
 
   const ram = device.deviceMemory;

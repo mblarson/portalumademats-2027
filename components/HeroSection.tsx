@@ -1,4 +1,4 @@
-import { portalPlayback } from './PortalPlayback';
+import { portalPlayback } from '../lib/portalPlayback';
 import { prepareMobileCover } from '../lib/mobileCover';
 
 import { useInstallPortal } from './InstallPortal';
@@ -198,18 +198,20 @@ function MobileCoverVideo({ target }: { target: HTMLElement }) {
     target.appendChild(video);
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     let visible = window.scrollY < window.innerHeight;
-    const playback = portalPlayback(video);
+    const playback = portalPlayback(video, 'congresso');
     let retried = false;
     const sync = () => {
       if (!visible || document.hidden || motion.matches || target.classList.contains('show-artwork')) {
         playback.pause();
         return;
       }
+      if (!video.src) prepareMobileCover();
       playback.play();
     };
     const retry = () => {
       if (retried || !video.src) return;
       retried = true;
+      playback.pause();
       video.load();
       sync();
     };

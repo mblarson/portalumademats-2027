@@ -1,4 +1,3 @@
-import { PortalPlayback } from './components/PortalPlayback';
 import { lightMotion } from './lib/lightMotion';
 
 import React, { useState, useEffect, Suspense, lazy } from 'react';
@@ -199,7 +198,6 @@ export default function App() {
 
     return (
       <main data-lite={lightMotion()} className="landing w-full relative bg-black min-h-screen text-white overflow-x-clip">
-        <PortalPlayback />
         <HeroSection onNavigate={handleNavigate} theme={systemTheme} />
 
         <div className="action-track">

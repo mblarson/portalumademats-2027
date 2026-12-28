@@ -1,4 +1,4 @@
-import { portalPlayback } from './PortalPlayback';
+import { portalPlayback } from '../lib/portalPlayback';
 import { lightMotion } from '../lib/lightMotion';
 import { SkateReveal } from './SkateReveal';
 import { Grain } from './Grain';
@@ -25,7 +25,7 @@ function CardClip({ name, label }: { name: 'lidera' | 'games' | 'jornada'; label
     const dockTarget = section.querySelector('#lidera-card')!;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const lightweight = lightMotion();
-    const playback = portalPlayback(video);
+    const playback = portalPlayback(video, name + '-card');
     let visible = false;
     const sync = () => {
       const docking = section.classList.contains('video-dock') && !dockTarget.classList.contains('show-artwork');
@@ -47,11 +47,13 @@ function CardClip({ name, label }: { name: 'lidera' | 'games' | 'jornada'; label
     const changes = new MutationObserver(sync);
     for (const el of [section, dockTarget]) changes.observe(el, {attributes:true, attributeFilter:['class']});
     reduced.addEventListener('change', sync);
+    window.addEventListener('pageshow', sync);
     document.addEventListener('visibilitychange', sync);
     return () => {
       observer.disconnect();
       changes.disconnect();
       reduced.removeEventListener('change', sync);
+      window.removeEventListener('pageshow', sync);
       document.removeEventListener('visibilitychange', sync);
       playback.pause();
     };

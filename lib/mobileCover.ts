@@ -1,3 +1,4 @@
+import { isIPhone } from './lightMotion';
 // Prepare the same media element that will move into the Lidera card.
 // Starting during the app loader avoids a second MP4 request on mount.
 let cover: HTMLVideoElement | undefined;
@@ -11,7 +12,7 @@ export function prepareMobileCover() {
     cover.setAttribute('aria-hidden', 'true');
   }
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-  if (!cover.src && !saveData && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (!cover.src && (!saveData || isIPhone()) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     cover.preload = 'auto';
     cover.src = '/congresso-mobile.mp4';
   }
