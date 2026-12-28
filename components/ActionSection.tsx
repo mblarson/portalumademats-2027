@@ -1,3 +1,4 @@
+import { portalPlayback } from './PortalPlayback';
 import { lightMotion } from '../lib/lightMotion';
 import { SkateReveal } from './SkateReveal';
 import { Grain } from './Grain';
@@ -24,18 +25,19 @@ function CardClip({ name, label }: { name: 'lidera' | 'games' | 'jornada'; label
     const dockTarget = section.querySelector('#lidera-card')!;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const lightweight = lightMotion();
+    const playback = portalPlayback(video);
     let visible = false;
     const sync = () => {
       const docking = section.classList.contains('video-dock') && !dockTarget.classList.contains('show-artwork');
       if (!visible || docking || reduced.matches || lightweight || document.hidden) {
-        video.pause();
+        playback.pause();
         return;
       }
       if (!video.hasAttribute('src')) {
         const variant = matchMedia('(max-width: 767px)').matches ? '-mobile' : '';
         video.src = `/${name}-card${variant}.mp4`;
       }
-      video.play().catch(() => { /* Keep the poster if playback is blocked. */ });
+      playback.play();
     };
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
@@ -51,7 +53,7 @@ function CardClip({ name, label }: { name: 'lidera' | 'games' | 'jornada'; label
       changes.disconnect();
       reduced.removeEventListener('change', sync);
       document.removeEventListener('visibilitychange', sync);
-      video.pause();
+      playback.pause();
     };
   }, [name]);
   return <div className={wide ? 'lidera-clip' : 'w-full h-full overflow-hidden pointer-events-none'}>

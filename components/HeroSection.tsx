@@ -1,3 +1,4 @@
+import { portalPlayback } from './PortalPlayback';
 import { prepareMobileCover } from '../lib/mobileCover';
 
 import { useInstallPortal } from './InstallPortal';
@@ -197,18 +198,15 @@ function MobileCoverVideo({ target }: { target: HTMLElement }) {
     target.appendChild(video);
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     let visible = window.scrollY < window.innerHeight;
-    let blocked = false;
+    const playback = portalPlayback(video);
     let retried = false;
     const sync = () => {
       if (!visible || document.hidden || motion.matches || target.classList.contains('show-artwork')) {
-        video.pause();
+        playback.pause();
         return;
       }
-      if (!video.src || !video.paused) return;
-      video.muted = true;
-      video.play().then(() => { blocked = false; }).catch(() => { blocked = true; });
+      playback.play();
     };
-    const resume = () => { if (blocked) sync(); };
     const retry = () => {
       if (retried || !video.src) return;
       retried = true;
@@ -223,21 +221,19 @@ function MobileCoverVideo({ target }: { target: HTMLElement }) {
     const state = new MutationObserver(sync);
     state.observe(target, {attributes:true, attributeFilter:['class']});
     video.addEventListener('error', retry);
+    motion.addEventListener('change', sync);
     window.addEventListener('pageshow', sync);
     document.addEventListener('visibilitychange', sync);
-    document.addEventListener('click', resume, true);
-    document.addEventListener('keydown', resume, true);
     if (video.error) retry();
     else sync();
     return () => {
       observer.disconnect();
       state.disconnect();
       video.removeEventListener('error', retry);
+      motion.removeEventListener('change', sync);
       window.removeEventListener('pageshow', sync);
       document.removeEventListener('visibilitychange', sync);
-      document.removeEventListener('click', resume, true);
-      document.removeEventListener('keydown', resume, true);
-      video.pause();
+      playback.pause();
       video.remove();
     };
   }, [target]);
