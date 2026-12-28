@@ -1,8 +1,7 @@
 // Browsers can cap hardwareConcurrency for privacy. Never use it alone.
 export function lightMotion() {
   if (typeof navigator === 'undefined') return false;
-  const device = navigator as Navigator & {deviceMemory?:number; connection?:{saveData?:boolean}};
-  if (device.connection?.saveData) return true;
+  const device = navigator as Navigator & {deviceMemory?:number};
 
   const ram = device.deviceMemory;
   if (!ram || ram <= 0) return false;

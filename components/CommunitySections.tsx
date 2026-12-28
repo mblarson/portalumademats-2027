@@ -1,4 +1,3 @@
-import { lightMotion } from '../lib/lightMotion';
 import { useScrollStop } from '../hooks/useScrollStop';
 import { PixelDivider } from './PixelDivider';
 import { ArrowUpRight, Instagram, Navigation, X } from 'lucide-react';
@@ -29,8 +28,8 @@ export function CommunitySections() {
       if (!entry.isIntersecting) return;
       load.disconnect();
       stage.classList.add('nearby');
-      if (lightMotion() || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      if (!canvas.getContext('webgl2', { alpha:true, antialias:true, failIfMajorPerformanceCaveat:true })) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (!canvas.getContext('webgl2', { alpha:true, antialias:true })) return;
       import('./pendants').then(({mountPendants}) => {
         if (!closed) dispose = mountPendants(canvas);
       }).catch(() => canvas.hidden = true);

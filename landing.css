@@ -552,6 +552,17 @@
 .jewelry canvas,.jewelry picture{grid-area:1/1;min-height:0;min-width:0}
 .jewelry canvas:not([data-ready]){visibility:hidden}
 .jewelry canvas[data-ready]+picture{display:none}
+/* Keep the two chain anchors fixed while WebGL loads or is unavailable. */
+@keyframes pendant-sway{
+  from{transform:skewX(-2deg)}
+  to{transform:skewX(2deg)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .broadcast.on-screen .jewelry canvas:not([data-ready])+picture{
+    transform-origin:50% 0;
+    animation:pendant-sway 1.65s ease-in-out infinite alternate;
+  }
+}
 .jewelry picture,.jewelry img{display:block;width:100%;height:100%;max-width:none}
 
 .jewelry canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 16px 14px #0006)}

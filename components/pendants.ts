@@ -207,6 +207,7 @@ export function mountPendants(canvas: HTMLCanvasElement) {
   // Software WebGL and older phones can spend longer drawing than the flip itself.
   const lost=()=>{delete canvas.dataset.ready;cancelAnimationFrame(frame)};
   canvas.addEventListener('webglcontextlost',lost);
+  canvas.addEventListener('webglcontextrestored',refresh);
   const size=new ResizeObserver(()=>{
     const w=Math.min(1200,canvas.clientWidth*Math.min(mobile.matches ? 1.35 : 1.8,devicePixelRatio));
     renderer.setSize(w,w*8.5/12,false);refresh();
@@ -220,6 +221,7 @@ export function mountPendants(canvas: HTMLCanvasElement) {
   size.observe(canvas);view.observe(canvas);change.observe(canvas,{attributes:true,attributeFilter:['data-visit']});
   return ()=>{
     canvas.removeEventListener("webglcontextlost",lost);
+    canvas.removeEventListener('webglcontextrestored',refresh);
     cancelAnimationFrame(frame);size.disconnect();view.disconnect();change.disconnect();
     canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerleave',leave);
     reduced.removeEventListener('change',refresh);
