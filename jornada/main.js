@@ -76,6 +76,14 @@ let camera=position(u),event=-1,start=-100,saved=0,openOnArrival=false,celebrate
 camera[1]-=130
 const busy=()=>u!==stops[target]||t-start<1.55
 let mobile=false,density=1
+const portraitScreen=matchMedia('(orientation: portrait) and (max-width: 1024px)')
+const expanded=()=>portraitScreen.matches&&document.body.classList.contains('map-only')
+function expandMap(enabled){
+ document.body.classList.toggle('map-only',enabled&&portraitScreen.matches)
+ canvas.tabIndex=expanded()?0:-1
+ resize()
+}
+portraitScreen.addEventListener('change',()=>expandMap(portraitScreen.matches))
 function sceneURL(id,portrait){
  if(portrait)return import.meta.env.BASE_URL+'maps/portrait/'+(id+1)+'.webp'
  return id?import.meta.env.BASE_URL+'maps/'+(id+1)+'.webp':import.meta.env.BASE_URL+'origens.webp'
@@ -264,7 +272,27 @@ function hit(e){
   return i<=pointLimit()&&Math.abs(p.x-x)<Math.max(65,reach)&&p.y>y-(i===index?(mobile?300:190):Math.max(60,reach))&&p.y<y+Math.max(55,reach)
  })
 }
-canvas.onclick=e=>{if(!dragged)go(hit(e),true)}
+canvas.onclick=e=>{
+ if(dragged)return
+ const n=hit(e)
+ if(portraitScreen.matches&&n<0){
+  expandMap(!expanded())
+  return
+ }
+ go(n,true)
+ // In the atlas a tap selects a world. Show the separate entry controls.
+ if(overview&&expanded()&&n>=0&&!cross)expandMap(false)
+}
+canvas.onkeydown=e=>{
+ if(expanded()&&['Enter',' '].includes(e.key)){
+  e.preventDefault()
+  expandMap(false)
+  $('#expandMap').focus()
+ }
+}
+document.addEventListener('keydown',e=>{
+ if(expanded()&&e.key==='Escape'&&!document.querySelector('dialog[open]'))expandMap(false)
+})
 canvas.onpointermove=e=>canvas.style.cursor=!busy()&&hit(e)>=0?'pointer':'default'
 // Mantém o mapa inteiro na vertical e usa a própria paisagem atrás dos controles.
 const background=document.createElement('canvas')
@@ -404,6 +432,7 @@ function setup(){
   }
   $('#account').addEventListener('close',afterImport)
  }else welcome()
+ $('#expandMap').onclick=()=>{expandMap(true);canvas.focus({preventScroll:true})}
  $('#begin').onclick=()=>{audio();home.close();enter(lastWorld())}
  $('#explore').onclick=()=>{audio();home.close();atlas()}
  $('#atlas').onclick=()=>overview?enter(wi):atlas()
@@ -415,7 +444,7 @@ function setup(){
  let gap=0
  canvas.onpointerdown=e=>{
   canvas.setPointerCapture(e.pointerId)
-  if(!touch.size)dragged=false
+  dragged=touch.size>0
   touch.set(e.pointerId,[e.clientX,e.clientY])
  }
  const limit=z=>Math.max(1,Math.min(3,z))
@@ -460,6 +489,7 @@ async function load(id){
 }
 async function enter(i,stage){
  if(i>unlocked()||!await load(i))return
+ expandMap(true)
  overview=false;cross=null;wi=i;selected=i
  syncOrientation()
  game=games[i];state=game.state;stages=worlds[i].stages
@@ -476,6 +506,7 @@ async function enter(i,stage){
 async function atlas(travel=false){
  if(busy()&&!overview){skip=true;start=-100;paused=false;requestAnimationFrame(()=>setTimeout(()=>atlas(travel),100));return}
  if(!await load(14))return
+ expandMap(true)
  overview=true;paused=false;selected=wi;zoom=1;pan=[0,0]
  syncOrientation()
  camera=[...mapPoints[wi]]

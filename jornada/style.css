@@ -220,3 +220,24 @@ body:not(.locked) .welcomeBrand{display:none}
  #mapZoom button{height:36px}
  #prev,#next{width:32px}
 }
+
+#mapHelp,#expandMap{display:none}
+@media (orientation:portrait) and (max-width:1024px){
+ #mapHelp{display:block;font:500 15px/1.35 system-ui;color:#f9edca;margin:12px auto;max-width:29ch}
+ #mapZoom #expandMap{display:block;width:auto;padding:0 14px;font-size:14px;background:#ffda78;color:#162545}
+ #mapZoom #fitMap{padding:0 10px}
+ body.map-only:not(.locked){display:block;padding:0;height:100dvh}
+ body.map-only:not(.locked)>canvas{
+  display:block;position:fixed;inset:0;width:100%;height:100dvh;
+  border-radius:0;box-shadow:none;outline-offset:-3px
+ }
+ body.map-only:not(.locked)::before,
+ body.map-only>:is(header,nav,footer,#tools,#mapZoom,#accountTab){display:none}
+ body.map-only>:is(aside,output){
+  position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  pointer-events:none
+ }
+}
+@media (orientation:portrait) and (max-width:370px){
+ #mapZoom #fitMap,#mapZoom #expandMap{font-size:13px;padding:0 7px;white-space:nowrap}
+}
