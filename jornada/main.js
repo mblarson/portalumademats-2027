@@ -125,6 +125,17 @@ function milestones(){
   chime(2)
  }
 }
+let arrival
+function highlightCheckpoint(){
+ arrival?.cancel()
+ if(overview||busy()||panel.open||preview()||(game.ready(index)&&game.earned(index)))return
+ if(prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ arrival=$('footer').animate([
+  {translate:'0 0',borderColor:'#ffdb83'},
+  {translate:'0 -7px',borderColor:'#fff9ac',offset:.38},
+  {translate:'0 0',borderColor:'#ffdb83'}
+ ],{duration:650,iterations:2,easing:'ease-in-out'})
+}
 function hud(){
  milestones()
  $('#worldNo').textContent=overview?'JORNADA':'MUNDO '+String(wi+1).padStart(2,'0')
@@ -161,6 +172,9 @@ function hud(){
  $('#prev').disabled=busy()||(target===0&&!backWorld)
  $('#next').disabled=busy()||(target>=pointLimit()&&!nextWorld)
  if(explore)$('#advanceHint').textContent=nextWorld?'Ler • próximo mundo →':backWorld?'← Mundo anterior • Ler':preview()?'Exploração • use as setas':'Ler • use as setas para explorar'
+ else $('#advanceHint').lastChild.textContent=game.ready(target)
+   ?(game.earned(target)?'Rever leitura':'Concluir etapa')
+   :'Ler e marcar para avançar'
  $('#read').disabled=busy()
  $('#reset').disabled=busy()||target===0
  $('#pause').innerHTML='<svg viewBox="0 0 16 16"><path d="'+(paused?'M3 1v14l11-7z':'M3 2h4v12H3zM10 2h4v12h-4z')+'"/></svg>'
@@ -177,6 +191,7 @@ function updatePanel(){
  hud()
 }
 function read(){
+ arrival?.cancel()
  if(busy())return
  const stage=stages[index]
  $('#title').textContent=stage.title
@@ -211,6 +226,7 @@ function go(n,open=false){
  pan=[0,0]
  if(busy()||n<0||n>pointLimit())return
  if(n===index)return read()
+ arrival?.cancel()
  target=n
  paused=false
  openOnArrival=open
@@ -326,7 +342,7 @@ function frame(now){
  if(Math.abs(stops[target]-u)<.0001){
   u=stops[target];index=target;delta=0;skip=false
   persist();hud()
-  if(openOnArrival){openOnArrival=false;read()}
+  if(openOnArrival){openOnArrival=false;read()}else highlightCheckpoint()
  }else if(t-saved>.4)persist()
  }
  let [x,y]=position(u)
@@ -492,8 +508,10 @@ async function enter(i,stage,explorationPoint){
  theme(i+1);hud()
  if(!prefs.reduce)$('#player').animate([{transform:'translateY(-50px)',opacity:0},{transform:'translateY(0)',opacity:1}],{duration:550})
  if(stage!==undefined&&!busy())go(stage,true)
+ else highlightCheckpoint()
 }
 async function atlas(travel=false){
+ arrival?.cancel()
  if(busy()&&!overview){skip=true;start=-100;paused=false;requestAnimationFrame(()=>setTimeout(()=>atlas(travel),100));return}
  if(!await load(14))return
  overview=true;paused=false;selected=wi;zoom=1;pan=[0,0]

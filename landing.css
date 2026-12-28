@@ -800,3 +800,16 @@ html:has(.route-options[open]){overflow:hidden}
 #action-section .grid #lidera-card>.clip-motion{object-position:50% 40%}
 #action-section video[data-replaced]{visibility:hidden}
 #action-section video::-webkit-media-controls-start-playback-button{display:none!important}
+
+/* One native target per card, independent of video playback or fallback art. */
+#action-section .grid>div>a{
+ position:absolute;inset:0;display:block;z-index:3;touch-action:manipulation;
+ border-radius:inherit;overflow:hidden
+}
+#action-section .grid>div>a:focus-visible{outline:4px solid var(--lime);outline-offset:-4px}
+#action-section .grid>div :is(video,.clip-motion){pointer-events:none}
+@media (hover:hover) and (pointer:fine){
+ #action-section .grid>div>a:hover{box-shadow:inset 0 0 0 3px var(--lime)}
+ #action-section .grid>div>a:hover video{scale:1.03}
+ #action-section .grid>div>a video{transition:scale .35s}
+}

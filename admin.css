@@ -214,3 +214,40 @@
  .u-graph h3{font-size:16px}
  .u-figure{margin-top:9px}
 }
+
+/* Estoque */
+.stock{--forest:#071b10;--lime:#c6ff00;--ink:#020617;height:100dvh;color:var(--ink);font-family:Satoshi,sans-serif}
+.stock .font-montserrat{font-family:inherit}
+.stock main{background:#f8fafc;min-width:0}
+.stock aside,.stock .stock-menu{background:var(--forest)}
+.stock aside{width:clamp(222px,20vw,280px)}
+.stock aside nav button span{font-size:12px;letter-spacing:.06em}
+.stock :is(aside nav,.stock-menu) button.bg-white,.stock .stock-primary{
+ color:var(--ink);background:var(--lime);border-color:var(--lime);box-shadow:none
+}
+.stock .stock-primary{min-height:44px;border-radius:14px;font-size:12px;letter-spacing:.035em}
+.stock .stock-primary:enabled:hover{background:#22d3ee}
+.stock :focus-visible{outline:3px solid #22d3ee;outline-offset:2px}
+.stock .stock-banner{
+ display:flex;align-items:center;padding:clamp(20px,3vw,40px);border-radius:22px;
+ background:linear-gradient(90deg,#071b10 36%,#071b10ef 39%,#071b100a 90%),url(/loja/bone.webp) right 48% / 65% auto no-repeat,var(--forest);
+ color:#f8fafc
+}
+.stock-banner>div{width:61%}
+.stock-banner span{font-size:12px;font-weight:700;letter-spacing:.19em}
+.stock-banner h2,.stock h1,.stock h3.font-montserrat,.stock-closed h4{
+ font:400 clamp(24px,2.3vw,34px)/1.1 ThunderAnton,sans-serif;text-transform:uppercase;letter-spacing:0
+}
+.stock-banner h2{font-size:clamp(38px,5vw,82px);color:var(--lime);margin:6px 0}
+.stock-banner small{font-size:12px}
+.stock .stock-closed{background:white;border:1px solid #dce5df;padding-block:clamp(32px,7vh,84px)}
+.stock-closed>svg{background:var(--forest);color:var(--lime);padding:15px;width:70px;height:70px;border-radius:22px}
+.stock-closed p{font-size:15px;text-transform:none;letter-spacing:0;font-weight:400;line-height:1.45}
+.stock-content>div>div:empty{display:none}
+.stock h1{color:var(--lime)}
+@media(max-width:767px){
+ .stock .stock-banner{background-size:100% 100%,65% 100%;background-position:center,right center}
+ .stock .stock-banner h2{font-size:clamp(30px,8vw,44px)}
+ .stock .stock-menu{padding-top:max(24px,env(safe-area-inset-top))}
+ .stock-content input,.stock-content select{font-size:16px}
+}

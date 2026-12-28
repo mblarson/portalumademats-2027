@@ -61,7 +61,7 @@ function CardClip({ name, label }: { name: 'lidera' | 'games' | 'jornada'; label
   return <div className={wide ? 'lidera-clip' : 'w-full h-full overflow-hidden pointer-events-none'}>
     <video ref={ref} muted loop playsInline preload="none"
       poster={wide ? '/lidera-poster.webp' : `/${name}-card.webp`}
-      className={wide ? undefined : 'w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105'}
+      className={wide ? undefined : 'w-full h-full object-cover'}
       width={wide ? 960 : 600} height={wide ? 540 : 600} aria-label={label} />
   </div>;
 }
@@ -71,7 +71,6 @@ export const ActionSection: React.FC<ActionSectionProps> = ({ onNavigate, previe
   const activeConfig = previewConfig || (loading ? DEFAULT_SITE_CONFIG : storedConfig);
   const dragProps = activeConfig.ui_allowDrag ? { drag: true, dragConstraints: { top: -20, left: -20, right: 20, bottom: 20 }, whileDrag: { scale: 1.05, cursor: 'grabbing', zIndex: 100 } } : {};
 
-  const [hoveredCard, setHoveredCard] = useState<string | null>(null);
   const [showBlockedModal, setShowBlockedModal] = useState(false);
 
   const isCopa = theme === 'copa';
@@ -119,39 +118,29 @@ export const ActionSection: React.FC<ActionSectionProps> = ({ onNavigate, previe
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-5 lg:gap-6 w-full max-w-5xl mx-auto">
           
-          <motion.div
-            onMouseEnter={() => setHoveredCard('games')}
-            onMouseLeave={() => setHoveredCard(null)}
-            whileHover={{ scale: 1.02, zIndex: 10 }}
-            whileTap={{ scale: 0.98 }}
-            className={`order-2 md:order-1 lg:order-1 md:col-span-1 lg:col-span-1 relative bg-[#1a1a1a] rounded-[1.5rem] md:rounded-[2rem] aspect-[2.8/1] sm:aspect-[2.6/1] md:aspect-video lg:aspect-[16/10] overflow-hidden cursor-pointer border-2 border-white/10 ${isCopa ? 'hover:border-[#ffdf00]' : 'hover:border-brand-neon'} group shadow-2xl transition-all`}
-            style={{ willChange: 'transform' }}
+          <div
+            className={`order-2 md:order-1 lg:order-1 md:col-span-1 lg:col-span-1 relative bg-[#1a1a1a] rounded-[1.5rem] md:rounded-[2rem] aspect-[2.8/1] sm:aspect-[2.6/1] md:aspect-video lg:aspect-[16/10] overflow-hidden cursor-pointer border-2 border-white/10 group shadow-2xl transition-all`}
           >
               <a href="/games" aria-label="Games Umademats" className="block w-full h-full">
                 <CardClip name="games" label="Games Umademats" />
               </a>
-          </motion.div>
+          </div>
 
-          <motion.div
+          <div
             id="lidera-card"
-            onMouseEnter={() => setHoveredCard('lidera')}
-            onMouseLeave={() => setHoveredCard(null)}
-            onClick={() => onNavigate('lidera')}
-            whileHover={{ scale: 1.02, zIndex: 10 }}
-            whileTap={{ scale: 0.98 }}
-            className={`order-1 md:order-3 lg:order-3 md:col-span-2 lg:col-span-1 relative bg-brand-dark rounded-[1.5rem] md:rounded-[2rem] aspect-[2.8/1] sm:aspect-[2.6/1] md:aspect-video lg:aspect-[16/10] overflow-hidden cursor-pointer border-2 border-white/10 ${isCopa ? 'hover:border-[#ffdf00]' : 'hover:border-brand-green'} group shadow-2xl transition-all`}
-            style={{ willChange: 'transform' }}
+            className={`order-1 md:order-3 lg:order-3 md:col-span-2 lg:col-span-1 relative bg-brand-dark rounded-[1.5rem] md:rounded-[2rem] aspect-[2.8/1] sm:aspect-[2.6/1] md:aspect-video lg:aspect-[16/10] overflow-hidden cursor-pointer border-2 border-white/10 group shadow-2xl transition-all`}
           >
+              <a className="lidera-link" href="/lideraumademats" aria-label="Lidera Umademats"
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                  event.preventDefault();
+                  onNavigate('lidera');
+                }} />
               <CardClip name="lidera" label="Lidera Umademats" />
-          </motion.div>
+          </div>
 
-          <motion.div
-            onMouseEnter={() => setHoveredCard('devocional')}
-            onMouseLeave={() => setHoveredCard(null)}
-            whileHover={{ scale: 1.02, zIndex: 10 }}
-            whileTap={{ scale: 0.98 }}
-            className={`order-3 md:order-2 lg:order-2 md:col-span-1 lg:col-span-1 relative ${isCopa ? 'bg-[#002776]' : 'bg-brand-purple'} rounded-[1.5rem] md:rounded-[2rem] aspect-[2.8/1] sm:aspect-[2.6/1] md:aspect-[3.5/1] lg:aspect-[16/10] overflow-hidden cursor-pointer group shadow-2xl border-2 border-white/10 ${isCopa ? 'hover:border-[#ffdf00]' : 'hover:border-brand-neon'} transition-all`}
-            style={{ willChange: 'transform' }}
+          <div
+            className={`order-3 md:order-2 lg:order-2 md:col-span-1 lg:col-span-1 relative ${isCopa ? 'bg-[#002776]' : 'bg-brand-purple'} rounded-[1.5rem] md:rounded-[2rem] aspect-[2.8/1] sm:aspect-[2.6/1] md:aspect-[3.5/1] lg:aspect-[16/10] overflow-hidden cursor-pointer group shadow-2xl border-2 border-white/10  transition-all`}
           >
               <a
                 href="/jornadabiblica"
@@ -162,7 +151,7 @@ export const ActionSection: React.FC<ActionSectionProps> = ({ onNavigate, previe
               >
                 <CardClip name="jornada" label="Plano de Leitura — Jornada Bíblica" />
               </a>
-          </motion.div>
+          </div>
 
         </div>
         <SkateReveal />

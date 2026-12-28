@@ -1791,17 +1791,13 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
   }, [eventos, vendas]);
 
   return (
-    <div className="flex flex-col md:flex-row h-screen w-full bg-[#FAFAFA] text-slate-800 font-sans overflow-hidden absolute inset-0 z-50">
+    <div className="stock flex flex-col md:flex-row h-screen w-full bg-[#FAFAFA] text-slate-800 font-sans overflow-hidden absolute inset-0 z-50">
       
       {/* SIDEBAR DESKTOP */}
-      <aside className="hidden md:flex flex-col w-[280px] h-full bg-[#111827] text-white shrink-0 shadow-xl relative z-10">
+      <aside className="hidden md:flex flex-col w-[280px] h-full bg-[#071b10] text-white shrink-0 shadow-xl relative z-10">
         <div className="p-6 flex items-center justify-center border-b border-white/10 h-24">
           <div className="w-full h-full flex items-center justify-center">
-            <img 
-              src="https://res.cloudinary.com/dnoqaitd6/image/upload/v1780755790/lojaumadematslogo_czyapl.png" 
-              alt="Logo" 
-              className="max-w-full max-h-16 object-contain" 
-            />
+            <img className="adm-logo" src="/umademats.svg" alt="UMADEMATS" />
           </div>
         </div>
         <nav className="flex-1 py-6 px-4 space-y-2 overflow-y-auto">
@@ -1825,13 +1821,13 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
       </aside>
 
       {/* MOBILE TOPBAR */}
-      <div className="md:hidden flex items-center justify-between bg-[#111827] text-white p-4 shrink-0 shadow-md relative z-10">
+      <div className="md:hidden flex items-center justify-between bg-[#071b10] text-white p-4 shrink-0 shadow-md relative z-10">
         <h1 className="font-montserrat font-bold uppercase tracking-widest text-sm flex items-center gap-2">
            {activeSubTab === 'loja' && <><Store size={18} /> Abrir Loja</>}
            {activeSubTab === 'estoque' && <><ShoppingBag size={18} /> Estoque</>}
            {activeSubTab === 'ultimos-eventos' && <><History size={18} /> Últimos Eventos</>}
         </h1>
-        <button onClick={() => setIsMobileMenuOpen(true)} className="p-2 bg-white/10 rounded-lg hover:bg-white/20 transition-colors">
+        <button onClick={() => setIsMobileMenuOpen(true)} aria-label="Abrir menu" className="p-2 bg-white/10 rounded-lg hover:bg-white/20 transition-colors">
            <Menu size={20} />
         </button>
       </div>
@@ -1839,12 +1835,12 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
       {/* MOBILE MENU MODAL */}
       <AnimatePresence>
         {isMobileMenuOpen && (
-           <motion.div initial={{ opacity: 0, x: -100 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -100 }} className="fixed inset-0 bg-[#111827] z-[99999] flex flex-col items-center justify-start p-6 text-white md:hidden overflow-y-auto">
+           <motion.div initial={{ opacity: 0, x: -100 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -100 }} className="stock-menu fixed inset-0 bg-[#111827] z-[99999] flex flex-col items-center justify-start p-6 text-white md:hidden overflow-y-auto">
               <div className="flex w-full items-center justify-between mb-8 opacity-100 pb-4 border-b border-white/10">
                  <div className="w-[140px] h-[50px] flex items-center justify-center">
-                   <img src="https://res.cloudinary.com/dnoqaitd6/image/upload/v1780755790/lojaumadematslogo_czyapl.png" alt="Loja" className="max-w-full max-h-full object-contain" />
+                   <img className="adm-logo" src="/umademats.svg" alt="UMADEMATS" />
                  </div>
-                 <button onClick={() => setIsMobileMenuOpen(false)} className="p-3 bg-white/10 rounded-xl hover:bg-white/20">
+                 <button onClick={() => setIsMobileMenuOpen(false)} aria-label="Fechar menu" className="p-3 bg-white/10 rounded-xl hover:bg-white/20">
                     <X size={24} />
                  </button>
               </div>
@@ -1871,23 +1867,24 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
 
       {/* MAIN CONTENT */}
       <main className="flex-1 overflow-y-auto w-full relative bg-[#FAFAFA]">
-        <div className="absolute top-4 right-4 z-10 px-3 py-1.5 bg-white/60 backdrop-blur-sm border border-slate-200 rounded-full shadow-sm flex items-center gap-2">
-           <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
-           <span className="text-[9px] uppercase font-bold text-slate-500 tracking-widest hidden sm:inline-block">
-             Update: {lastUpdateTime || '---'}
-           </span>
-        </div>
-        <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-6 pb-24">
+        <div className="stock-content p-4 md:p-8 max-w-6xl mx-auto space-y-6 pb-24">
+          <header className="stock-banner">
+            <div>
+              <span>UMADEMATS</span>
+              <h2>{activeSubTab === 'loja' ? 'Loja' : activeSubTab === 'estoque' ? 'Gestão de estoque' : 'Últimos eventos'}</h2>
+              {lastUpdateTime && <small>Atualizado às {lastUpdateTime}</small>}
+            </div>
+          </header>
 
       {/* SECTION 1: ESTOQUE MANAGEMENT */}
       {activeSubTab === 'estoque' && (
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-200 pb-3">
-            <h2 className="text-xl font-montserrat font-bold uppercase tracking-wider text-[#111827]">Gestão de Estoque</h2>
+
             <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
               <button
                 onClick={() => setShowAddProductModal(true)}
-                className="w-full sm:w-auto h-9 bg-[#111827] hover:bg-[#111827]/90 text-white px-5 rounded-lg font-bold uppercase text-[11px] flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
+                className="w-full sm:w-auto h-9 stock-primary bg-[#111827] hover:bg-[#111827]/90 text-white px-5 rounded-lg font-bold uppercase text-[11px] flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
               >
                 <Plus size={14} strokeWidth={2.5} />
                 Adicionar Produto
@@ -1967,11 +1964,9 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
       {/* SECTION 2: LIVE STORE TERMINAL */}
       {activeSubTab === 'loja' && (
         <div className="space-y-4">
-          {/* Header Action Row */}
+          {activeEvento && (
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-200 pb-3">
             <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto ml-auto">
-              {activeEvento ? (
-                <>
                   <button
                     onClick={() => setShowResumoEventoRealTimeModal(true)}
                     className="w-full sm:w-auto h-9 bg-white border border-[#111827] hover:bg-slate-50 text-[#111827] px-5 rounded-lg font-bold uppercase text-[11px] flex items-center justify-center gap-1.5 transition-colors shadow-sm"
@@ -1995,18 +1990,9 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
                     <Power size={14} />
                     Fechar Loja
                   </button>
-                </>
-              ) : (
-                <button
-                  onClick={() => setShowAbrirLojaModal(true)}
-                  className="w-full sm:w-auto h-9 bg-[#111827] hover:bg-[#111827]/90 text-white px-6 rounded-lg font-bold uppercase text-[11px] flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
-                >
-                  <Power size={14} />
-                  Abrir Loja
-                </button>
-              )}
             </div>
           </div>
+          )}
 
           {/* ACTIVE sales panel */}
           {activeEvento ? (
@@ -2014,19 +2000,19 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
               {/* TOTAL VENDIDO DISPLAY PANEL */}
               <div 
                 onClick={() => setShowDetalhesVendasModal(true)}
-                className="bg-[#111827] border border-[#111827] p-5 rounded-2xl cursor-pointer relative overflow-hidden group shadow-md transition-all"
+                className="bg-[#071b10] border border-[#071b10] p-5 rounded-2xl cursor-pointer relative overflow-hidden group shadow-md transition-all"
               >
                 <div className="absolute right-0 top-0 p-5 text-white/5 group-hover:scale-110 transition-transform">
                   <TrendingUp size={80} />
                 </div>
                 <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                   <div>
-                    <span className="text-[9px] font-black uppercase text-[#75BCE8] tracking-widest block mb-1">TOTAL VENDIDO NO EVENTO</span>
+                    <span className="text-[9px] font-black uppercase text-[#c6ff00] tracking-widest block mb-1">TOTAL VENDIDO NO EVENTO</span>
                     <span className="text-3xl md:text-4xl font-mono text-white font-black leading-none flex items-center gap-2">
                        R$ {activeEventSummary.totalSold.toFixed(2).replace('.', ',')}
                     </span>
                   </div>
-                  <button className="bg-[#75BCE8] hover:bg-white text-[#111827] px-4 py-2 rounded-lg text-[9px] uppercase font-black tracking-widest flex items-center gap-1 transition-all">
+                  <button className="bg-[#c6ff00] hover:bg-white text-[#111827] px-4 py-2 rounded-lg text-[9px] uppercase font-black tracking-widest flex items-center gap-1 transition-all">
                     Ver Detalhamento
                     <ChevronRight size={14} />
                   </button>
@@ -2042,7 +2028,7 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
               {cartItems.length > 0 && (
                 <div className="bg-[#111827] border-2 border-[#75BCE8] text-white p-4 rounded-2xl shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#75BCE8] text-[#111827] flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#c6ff00] text-[#111827] flex items-center justify-center shrink-0">
                       <ShoppingCart size={20} strokeWidth={2.5} />
                     </div>
                     <div>
@@ -2068,7 +2054,7 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
                         setShowAddMorePicker(false);
                         setShowCartModal(true);
                       }}
-                      className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-[#75BCE8] hover:bg-white text-[#111827] text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                      className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-[#c6ff00] hover:bg-white text-[#111827] text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors shadow-sm"
                     >
                       <ShoppingCart size={14} />
                       Ver Carrinho / Finalizar
@@ -2163,7 +2149,7 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
                             <button
                               disabled={totalEstoque <= 0}
                               onClick={() => setExpandedProductSizes(p.id)}
-                              className={`w-full py-3.5 rounded-2xl font-bold uppercase text-xs flex items-center justify-center gap-1.5 transition-all ${totalEstoque > 0 ? 'bg-[#111827] text-white hover:bg-[#111827]/95 active:translate-y-0.5' : 'bg-slate-200 text-slate-400 border border-slate-355 cursor-not-allowed'}`}
+                              className={`w-full py-3.5 rounded-2xl font-bold uppercase text-xs flex items-center justify-center gap-1.5 transition-all ${totalEstoque > 0 ? 'bg-[#071b10] text-white hover:bg-[#111827]/95 active:translate-y-0.5' : 'bg-slate-200 text-slate-400 border border-slate-355 cursor-not-allowed'}`}
                             >
                               <ShoppingBag size={14} />
                               {qtyInCartForProduct > 0 ? 'ADICIONAR OUTRO TAM.' : 'VENDER ITEM'}
@@ -2173,7 +2159,7 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
                           <button
                             disabled={totalEstoque <= 0}
                             onClick={() => handleAddToCart(p, undefined, true)}
-                            className={`w-full py-3.5 rounded-2xl font-bold uppercase text-xs flex items-center justify-center gap-1.5 transition-all ${totalEstoque > 0 ? 'bg-[#111827] text-white hover:bg-[#111827]/95 active:translate-y-0.5' : 'bg-slate-200 text-slate-400 border border-slate-355 cursor-not-allowed'}`}
+                            className={`w-full py-3.5 rounded-2xl font-bold uppercase text-xs flex items-center justify-center gap-1.5 transition-all ${totalEstoque > 0 ? 'bg-[#071b10] text-white hover:bg-[#111827]/95 active:translate-y-0.5' : 'bg-slate-200 text-slate-400 border border-slate-355 cursor-not-allowed'}`}
                           >
                             <ShoppingBag size={14} />
                             {qtyInCartForProduct > 0 ? 'ADICIONAR +1' : 'VENDER ITEM'}
@@ -2186,15 +2172,15 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
               </div>
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center py-16 px-4 bg-[#EBEBEB] border border-slate-300 rounded-3xl gap-4">
+            <div className="stock-closed flex flex-col items-center justify-center py-16 px-4 bg-[#EBEBEB] border border-slate-300 rounded-3xl gap-4">
               <Store size={48} className="text-[#111827]/25 shrink-0" />
               <div className="text-center space-y-1">
-                <h4 className="text-lg font-montserrat uppercase text-[#111827] font-bold leading-none">LOJA FECHADA / DESATIVADA</h4>
-                <p className="text-xs text-slate-500 uppercase font-black tracking-widest">Abra a loja acima seletivamente para iniciar vendas de evento.</p>
+                <h4 className="text-lg font-montserrat uppercase text-[#111827] font-bold leading-none">Loja fechada</h4>
+                <p className="text-xs text-slate-500 uppercase font-black tracking-widest">Abra um evento para iniciar as vendas.</p>
               </div>
               <button
                 onClick={() => setShowAbrirLojaModal(true)}
-                className="bg-[#111827] hover:bg-[#111827]/90 text-white px-8 py-3.5 rounded-2xl font-bold uppercase text-xs shadow-md flex items-center gap-2 mt-2 transition-all active:scale-95"
+                className="stock-primary bg-[#111827] hover:bg-[#111827]/90 text-white px-8 py-3.5 rounded-2xl font-bold uppercase text-xs shadow-md flex items-center gap-2 mt-2 transition-all active:scale-95"
               >
                 <Power size={14} />
                 Abrir Loja Agora
@@ -2208,7 +2194,7 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
       {activeSubTab === 'ultimos-eventos' && (
         <div className="space-y-6">
           <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-            <h2 className="text-xl font-montserrat font-bold uppercase tracking-wider text-[#111827]">Últimos Eventos</h2>
+
             {selectedPastEventId && (
                <div className="flex items-center gap-3">
                  {(() => {
@@ -2289,7 +2275,7 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
                 });
                 return (
                   <>
-                     <div className="bg-[#111827] text-white p-8 rounded-3xl shadow-sm text-center relative overflow-hidden">
+                     <div className="bg-[#071b10] text-white p-8 rounded-3xl shadow-sm text-center relative overflow-hidden">
                         <div className="absolute top-0 right-0 p-4 opacity-10">
                            <History size={100} />
                         </div>
@@ -2345,7 +2331,7 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
               </div>
               <h3 className="text-[#111827] font-bold text-lg mb-2">Sucesso!</h3>
               <p className="text-slate-600 text-sm font-medium mb-6">{successModalMessage}</p>
-              <button onClick={() => setSuccessModalMessage(null)} className="w-full h-11 bg-[#111827] hover:bg-[#111827]/90 text-white rounded-xl font-bold uppercase text-xs tracking-wider shadow-sm transition-all">
+              <button onClick={() => setSuccessModalMessage(null)} className="w-full h-11 stock-primary bg-[#111827] hover:bg-[#111827]/90 text-white rounded-xl font-bold uppercase text-xs tracking-wider shadow-sm transition-all">
                 OK
               </button>
             </motion.div>
@@ -2526,7 +2512,7 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
                   <button
                     type="submit"
                     disabled={loading}
-                    className="flex-1 bg-[#111827] hover:bg-[#111827]/90 text-white py-4 rounded-xl font-bold text-xs uppercase tracking-widest shadow-sm flex items-center justify-center gap-1.5 active:translate-y-0.5"
+                    className="flex-1 stock-primary bg-[#111827] hover:bg-[#111827]/90 text-white py-4 rounded-xl font-bold text-xs uppercase tracking-widest shadow-sm flex items-center justify-center gap-1.5 active:translate-y-0.5"
                   >
                     {loading ? <RefreshCw className="animate-spin" size={14} /> : <Check size={14} strokeWidth={2.5} />}
                     Cadastrar Produto
@@ -2569,7 +2555,7 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
                   <button 
                     type="submit"
                     disabled={loading}
-                    className="w-full bg-[#111827] hover:bg-[#111827]/90 text-white py-4 rounded-xl font-bold uppercase text-xs tracking-wider shadow-sm flex items-center justify-center gap-1 active:translate-y-0.5"
+                    className="w-full stock-primary bg-[#111827] hover:bg-[#111827]/90 text-white py-4 rounded-xl font-bold uppercase text-xs tracking-wider shadow-sm flex items-center justify-center gap-1 active:translate-y-0.5"
                   >
                     {loading ? <RefreshCw className="animate-spin" size={14} /> : <Power size={14} />}
                     Iniciar Evento
@@ -2595,7 +2581,7 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
               {/* Header */}
               <div className="p-5 border-b border-[#111827]/10 bg-white/70 flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#111827] text-white flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#071b10] text-white flex items-center justify-center shrink-0">
                     <ShoppingCart size={20} />
                   </div>
                   <div>
@@ -2693,7 +2679,7 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
                                   <button
                                     type="button"
                                     onClick={() => setPickerExpandedProdId(isExpanded ? null : p.id)}
-                                    className="px-3 py-1.5 rounded-lg bg-[#111827] hover:bg-[#111827]/90 text-white text-[10px] font-bold uppercase tracking-wider shrink-0"
+                                    className="px-3 py-1.5 rounded-lg stock-primary bg-[#111827] hover:bg-[#111827]/90 text-white text-[10px] font-bold uppercase tracking-wider shrink-0"
                                   >
                                     {isExpanded ? 'Fechar' : 'Escolher Tam.'}
                                   </button>
@@ -2869,7 +2855,7 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
                       whileTap={{ scale: 0.95 }}
                       disabled={resolvedCartItems.length === 0 || cartTotal <= 0}
                       onClick={() => handlePrepareConfirmVenda('PIX')}
-                      className="py-3.5 bg-[#111827] hover:bg-[#111827]/90 text-white rounded-2xl flex items-center justify-center gap-2 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                      className="py-3.5 stock-primary bg-[#111827] hover:bg-[#111827]/90 text-white rounded-2xl flex items-center justify-center gap-2 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed transition-all"
                     >
                       <Smartphone size={18} />
                       <span className="text-xs font-bold uppercase tracking-wider">Pix</span>
@@ -3021,7 +3007,7 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
             <div className="fixed inset-0 z-[120] flex items-center justify-center p-0 md:p-4 bg-black/80 backdrop-blur-sm">
               <motion.div initial={{ opacity: 0, y: 50 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 50 }} className="relative bg-[#FAFAFA] border-0 md:border-2 border-[#111827] w-full min-h-screen md:min-h-0 md:h-[85vh] md:max-w-[80vw] md:rounded-3xl shadow-2xl flex flex-col overflow-hidden text-left">
                 {/* Header */}
-                <div className="p-6 bg-[#111827] text-white flex items-center justify-between shrink-0 shadow-lg relative z-20">
+                <div className="p-6 bg-[#071b10] text-white flex items-center justify-between shrink-0 shadow-lg relative z-20">
                    <div>
                      <h3 className="font-montserrat uppercase text-2xl font-black text-[#75BCE8] tracking-widest">Resumo do Evento</h3>
                      <div className="text-xs uppercase font-bold tracking-wider mt-2 space-y-1">
@@ -3057,7 +3043,7 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
                          <div className="flex items-center gap-2 border-b-2 border-[#111827] pb-2">
                             <ShoppingBag className="text-[#111827]" size={20} />
                             <h4 className="font-montserrat uppercase font-black tracking-widest text-[#111827]">Resumo de Produtos</h4>
-                            <span className="ml-auto text-[10px] font-bold bg-[#111827] text-white px-2 py-1 rounded hidden sm:block">Total de itens: {totalItemsSold}</span>
+                            <span className="ml-auto text-[10px] font-bold bg-[#071b10] text-white px-2 py-1 rounded hidden sm:block">Total de itens: {totalItemsSold}</span>
                          </div>
                          
                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -3599,7 +3585,7 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
                 <div className="pt-2 flex gap-3 shrink-0 border-t border-[#111827]/10 mt-4">
                   <button
                     type="submit"
-                    className="flex-1 bg-[#111827] hover:bg-[#111827]/90 text-white py-3 rounded-xl font-bold uppercase text-xs transition-colors shadow-sm"
+                    className="flex-1 stock-primary bg-[#111827] hover:bg-[#111827]/90 text-white py-3 rounded-xl font-bold uppercase text-xs transition-colors shadow-sm"
                   >
                     Salvar Alterações
                   </button>
@@ -3790,7 +3776,7 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
                   <>
                     <button
                       onClick={handleSaveProductSizes}
-                      className="flex-1 h-11 bg-[#111827] hover:bg-[#111827]/90 text-white rounded-xl font-bold uppercase text-xs tracking-wider transition-all shadow-sm"
+                      className="flex-1 h-11 stock-primary bg-[#111827] hover:bg-[#111827]/90 text-white rounded-xl font-bold uppercase text-xs tracking-wider transition-all shadow-sm"
                     >
                       Salvar Alterações
                     </button>
@@ -3806,7 +3792,7 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
                   <button
                     type="button"
                     onClick={() => setProductForSizes(null)}
-                    className="w-full h-11 bg-[#111827] hover:bg-[#111827]/90 text-white rounded-xl font-bold uppercase text-xs tracking-wider transition-all shadow-sm"
+                    className="w-full h-11 stock-primary bg-[#111827] hover:bg-[#111827]/90 text-white rounded-xl font-bold uppercase text-xs tracking-wider transition-all shadow-sm"
                   >
                     Fechar Grade de Tamanhos
                   </button>
@@ -3873,7 +3859,7 @@ $$ LANGUAGE plpgsql SECURITY INVOKER;`;
                 <div className="pt-2 flex gap-3">
                   <button
                     type="submit"
-                    className="flex-1 bg-[#111827] hover:bg-[#111827]/90 text-white font-bold uppercase text-xs h-11 rounded-xl transition-colors shadow-sm"
+                    className="flex-1 stock-primary bg-[#111827] hover:bg-[#111827]/90 text-white font-bold uppercase text-xs h-11 rounded-xl transition-colors shadow-sm"
                   >
                     Salvar
                   </button>
