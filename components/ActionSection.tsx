@@ -1,3 +1,4 @@
+import { lightMotion } from '../lib/lightMotion';
 import { SkateReveal } from './SkateReveal';
 import { Grain } from './Grain';
 
@@ -22,11 +23,11 @@ function CardClip({ name, label }: { name: 'lidera' | 'games' | 'jornada'; label
     const section = video.closest('section')!;
     const dockTarget = section.querySelector('#lidera-card')!;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const saveData = (navigator as Navigator & {connection?: {saveData?: boolean}}).connection?.saveData;
+    const lightweight = lightMotion();
     let visible = false;
     const sync = () => {
       const docking = section.classList.contains('video-dock') && !dockTarget.classList.contains('show-artwork');
-      if (!visible || docking || reduced.matches || saveData || document.hidden) {
+      if (!visible || docking || reduced.matches || lightweight || document.hidden) {
         video.pause();
         return;
       }

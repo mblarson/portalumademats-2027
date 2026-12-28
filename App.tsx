@@ -1,3 +1,4 @@
+import { lightMotion } from './lib/lightMotion';
 
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { HeroSection } from './components/HeroSection';
@@ -8,13 +9,10 @@ import { PixelDivider } from './components/PixelDivider';
 import { JourneySection } from './components/JourneySection';
 import { StoreSection } from './components/StoreSection';
 import { WelcomeExperience } from './components/WelcomeExperience';
-import { motion, AnimatePresence } from 'framer-motion';
-import { supabase } from './lib/supabaseClient';
+import { AnimatePresence } from 'framer-motion';
 import { X, LogIn, ShieldCheck, Lock, ArrowRight, ArrowLeft } from 'lucide-react';
 import { useSiteAnalytics } from './hooks/useSiteAnalytics';
-import { useSiteConfig, fetchSharedSiteConfig } from './hooks/useSiteConfig';
-import { GlobalLoadingScreen } from './components/GlobalLoadingScreen';
-import { HeroSlide } from './types';
+import { useSiteConfig } from './hooks/useSiteConfig';
 
 // Lazy Load Secondary Pages
 const BibleReadingPage = lazy(() =>
@@ -38,7 +36,7 @@ export type PageType = 'home' | 'bible' | 'admin' | 'lidera' | 'shirt_request' |
 
 export default function App() {
 
-  const { config, loading, saveConfig } = useSiteConfig();
+  const { config, saveConfig } = useSiteConfig();
 
   const systemTheme = config.system_theme || 'default';
 
@@ -47,70 +45,6 @@ export default function App() {
   };
 
   const [tourUser, setTourUser] = useState<string | null>(null);
-  const [isGlobalLoading, setIsGlobalLoading] = useState(true);
-  const [slides, setSlides] = useState<HeroSlide[]>([]);
-  const [slidesLoading, setSlidesLoading] = useState(true);
-
-  const normalizeHeroSlides = (rawSlides: any[]): HeroSlide[] => {
-    return rawSlides.map((s: any) => ({
-      ...s,
-      url_base64: s.url_base64 || s.redirect_url || s.image_desktop_url || '',
-      url_base64_horizontal: s.url_base64_horizontal || '',
-      image_desktop_url: s.url_base64_horizontal || s.url_base64 || s.image_desktop_url || s.redirect_url || '',
-    }));
-  };
-
-  const fetchSlides = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('hero_slides')
-        .select('*')
-        .eq('is_active', true)
-        .order('order', { ascending: true });
-      
-      if (!error && data && data.length > 0) {
-        const normalized = normalizeHeroSlides(data);
-        setSlides(normalized);
-
-        // Preload / decodificação antecipada da imagem Base64 na memória do navegador durante o loading global
-        if (typeof window !== 'undefined') {
-          const first = normalized[0];
-          const isDesktop = window.innerWidth >= 768;
-          const preSrc = isDesktop
-            ? (first.url_base64_horizontal || first.url_base64 || first.image_desktop_url)
-            : (first.url_base64 || first.url_base64_horizontal || first.image_desktop_url);
-          if (isDesktop && preSrc) {
-            const img = new Image();
-            img.src = preSrc;
-          }
-        }
-      } else if (!error && Array.isArray(data) && data.length === 0) {
-        setSlides([
-          { id: '1', title: 'FOTOS DO CONGRESSO', subtitle: 'CLIQUE AQUI', link: 'https://drive.google.com/drive/folders/1-ii9LgbBjl57vvVWYob2qZxrw0sBqMLa?usp=sharing', url_base64: '', url_base64_horizontal: '', image_desktop_url: '', image_mobile_url: '', use_mobile_image: false, order: 0, is_active: true },
-          { id: '2', title: 'UMADE', subtitle: 'MATS', link: '', url_base64: '', url_base64_horizontal: '', image_desktop_url: '', image_mobile_url: '', use_mobile_image: false, order: 1, is_active: true },
-          { id: '3', title: 'LIDERA', subtitle: 'UMADEMATS', link: '/lidera', url_base64: '', url_base64_horizontal: '', image_desktop_url: '', image_mobile_url: '', use_mobile_image: false, order: 2, is_active: true },
-          { id: '4', title: 'JOGUE AGORA', subtitle: '"AS AVENTURAS DE PENTECA"', link: '', url_base64: '', url_base64_horizontal: '', image_desktop_url: '', image_mobile_url: '', use_mobile_image: false, order: 3, is_active: true },
-          { id: '5', title: 'LEIA A BÍBLIA', subtitle: 'JUNTO COM A UMADEMATS', link: '/bible', url_base64: '', url_base64_horizontal: '', image_desktop_url: '', image_mobile_url: '', use_mobile_image: false, order: 4, is_active: true },
-        ]);
-      }
-    } catch (e) {
-      console.error("Erro ao carregar slides no preload global:", e);
-    } finally {
-      setSlidesLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    // Carregamento paralelo inicial: hero_slides (.limit(4)) e site_config
-    Promise.all([
-      fetchSlides(),
-      fetchSharedSiteConfig()
-    ]).catch(err => {
-      console.error("Erro no carregamento paralelo dos dados da Home:", err);
-      setSlidesLoading(false);
-    });
-  }, []);
-
   const [currentPage, setCurrentPage] = useState<PageType>(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -180,9 +114,6 @@ export default function App() {
     window.scrollTo(0, 0);
     if (currentPage === 'lidera' && window.location.pathname === '/') {
       window.history.replaceState(window.history.state, '', '/lideraumademats' + window.location.search + window.location.hash);
-    }
-    if (currentPage === 'home') {
-      fetchSlides();
     }
   }, [currentPage]);
 
@@ -266,8 +197,8 @@ export default function App() {
     }
 
     return (
-      <main className="landing w-full relative bg-black min-h-screen text-white overflow-x-clip">
-        <HeroSection onNavigate={handleNavigate} theme={systemTheme} initialSlides={slides} />
+      <main data-lite={lightMotion()} className="landing w-full relative bg-black min-h-screen text-white overflow-x-clip">
+        <HeroSection onNavigate={handleNavigate} theme={systemTheme} />
 
         <div className="action-track">
           <ActionSection onNavigate={handleNavigate} theme={systemTheme} />
@@ -304,26 +235,5 @@ export default function App() {
     );
   };
 
-  return (
-    <AnimatePresence mode="wait">
-      {isGlobalLoading ? (
-        <GlobalLoadingScreen 
-          key="global-loader"
-          loading={loading || slidesLoading} 
-          theme={systemTheme} 
-          onComplete={() => setIsGlobalLoading(false)} 
-        />
-      ) : (
-        <motion.div
-          key="app-main-content"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, ease: 'easeOut' }}
-          className="w-full min-h-screen"
-        >
-          {renderPageContent()}
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
+  return <div className="w-full min-h-screen">{renderPageContent()}</div>;
 }

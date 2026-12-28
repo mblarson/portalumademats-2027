@@ -22,9 +22,48 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     checkUser();
   }, []);
 
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
-    if (user && profile) fetchOrientations();
-  }, [user, profile]);
+    if (!guest && !(user && profile)) return;
+    // Both sign-in methods read the same published catalog under Supabase RLS.
+    // Keep the current lesson mounted during refreshes, including offline retries.
+    let disposed = false;
+    let pending = false;
+    let lastRefresh = 0;
+    const refresh = async (initial = false) => {
+      if (pending || (!initial && (document.hidden || Date.now() - lastRefresh < 3000))) return;
+      pending = true;
+      if (initial) setLoading(true);
+      try {
+        const catalog = await publishedOrientations();
+        if (!disposed) {
+          setOrientations(catalog);
+          setLoadError(false);
+          lastRefresh = Date.now();
+        }
+      } catch {
+        if (!disposed && initial) setLoadError(true);
+      } finally {
+        pending = false;
+        if (!disposed) setLoading(false);
+      }
+    };
+    // Password login already returned the catalog.
+    if (!guest) void refresh(true);
+    const resume = () => void refresh();
+    const reconnect = () => { lastRefresh = 0; resume(); };
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('focus', resume);
+    window.addEventListener('online', reconnect);
+    window.addEventListener('pageshow', resume);
+    return () => {
+      disposed = true;
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('focus', resume);
+      window.removeEventListener('online', reconnect);
+      window.removeEventListener('pageshow', resume);
+    };
+  }, [guest, user, profile, retry]);
 
   const checkUser = async () => {
     setNotice('');
@@ -67,19 +106,6 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       setUser(null);
     } finally {
       setIsCheckingProfile(false);
-    }
-  };
-
-  const fetchOrientations = async () => {
-    setLoadError(false);
-    setLoading(true);
-    try {
-      setOrientations(await publishedOrientations());
-    } catch (e) {
-      setLoadError(true);
-      console.error("Erro ao buscar orientações:", e);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -149,19 +175,19 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       setLoading(true);
       return;
     }
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({scope:'local'});
     setUser(null);
     setProfile(null);
     window.location.reload();
   };
 
 
-  return <LideraView viewerId={user?.id}
+  return <LideraView
     stage={guest ? 'library' : isCheckingProfile ? 'checking' : !user ? 'login' : !profile ? 'register' : 'library'}
     name={user?.user_metadata.full_name || user?.user_metadata.name || user?.email} profile={profile} notice={notice}
     saving={isSavingProfile} connecting={isLoggingIn}
     items={orientations} loading={loading} loadError={loadError}
     onPassword={handlePassword} onLogin={handleGoogleLogin} onSave={handleSaveProfile} onLogout={handleLogout}
-    onBack={onBack} onRetry={user ? fetchOrientations : checkUser}
+    onBack={onBack} onRetry={user && profile ? ()=>setRetry(n=>n+1) : checkUser}
   />;
 };

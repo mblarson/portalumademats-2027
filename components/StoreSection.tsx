@@ -18,7 +18,7 @@ const PRODUCTS: Product[] = [
 ];
 
 function ProductImage({product}: {product:Product}) {
-  return <img src={'/loja/'+product.id+'.webp'} alt={product.name} loading="lazy" />;
+  return <img src={'/loja/'+product.id+'.webp'} alt={product.name} decoding="async" />;
 }
 
 interface StoreSectionProps {
@@ -26,6 +26,7 @@ interface StoreSectionProps {
 }
 
 export const StoreSection: React.FC<StoreSectionProps> = () => {
+  const [nearby, setNearby] = React.useState(false);
   const track = React.useRef<HTMLDivElement>(null);
   useScrollStop(track, .94);
   React.useLayoutEffect(() => {
@@ -98,6 +99,13 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
         window.removeEventListener('scroll', schedule);
       }
     }, {rootMargin:'100px'});
+    // Native lazy loading can request the whole sticky deck on the first paint.
+    const preload = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setNearby(true);
+      preload.disconnect();
+    }, {rootMargin:'1000px 0px'});
+    preload.observe(root);
     flight.observe(cards[0]);
     visibility.observe(stage);
     measure();
@@ -105,6 +113,7 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
       flight.disconnect();
+      preload.disconnect();
       visibility.disconnect();
       staticLayout.removeEventListener('change', measure);
       window.removeEventListener('scroll', schedule);
@@ -123,7 +132,7 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
       <Declaration shop />
       <div className="shop-products shop-deck shop-belt">
         {PRODUCTS.map(product => <figure key={product.id} className="wide-product">
-          <ProductImage product={product} />
+          {nearby && <ProductImage product={product} />}
           <figcaption>{product.name}</figcaption>
         </figure>)}
       </div>

@@ -338,7 +338,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
 
   // Busca Slides diretamente do Supabase apenas como fallback de contingência se não houver dados pré-carregados
   useEffect(() => {
-    // Se os slides já foram antecipados/pré-carregados pelo App.tsx durante o loading global, consome a memória imediatamente
+    // Quando há slides fornecidos pela prévia, não repete a consulta.
     if (initialSlides && initialSlides.length > 0 && !isMockSlidesList(initialSlides)) {
       return;
     }
@@ -519,11 +519,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
       </div>
 
       {/* Container fix: always render the section to prevent layout jumping */}
-      {!currentSlide ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <div className={`w-10 h-10 border-4 ${isCopa ? 'border-[#ffdf00]' : 'border-brand-neon'} border-t-transparent rounded-full animate-spin`} />
-        </div>
-      ) : (
+      {!currentSlide && !mobileCover && <img src="/congresso-mobile.webp" alt="" className="absolute inset-0 w-full h-full object-cover" />}
+      {!currentSlide?.title?.trim() && (
+        <h1 className="cover-title">
+          <span>Nós{mobileCover ? <br /> : " "}somos da<br /><HeroName /></span>
+        </h1>
+      )}
+      {currentSlide && (
         <>
           <style>{`
             @media (min-width: 768px) {
@@ -600,12 +602,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
               )}
             </motion.div>
           </AnimatePresence>
-          )}
-
-          {!currentSlide.title?.trim() && (
-            <h1 className="cover-title" key={currentSlide.id}>
-              <span>Nós{mobileCover ? <br /> : " "}somos da<br /><HeroName /></span>
-            </h1>
           )}
 
           {/* Content Slider */}

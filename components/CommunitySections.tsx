@@ -1,3 +1,4 @@
+import { lightMotion } from '../lib/lightMotion';
 import { useScrollStop } from '../hooks/useScrollStop';
 import { PixelDivider } from './PixelDivider';
 import { ArrowUpRight, Instagram, Navigation, X } from 'lucide-react';
@@ -27,9 +28,8 @@ export function CommunitySections() {
     const load = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       load.disconnect();
-      const ram = (navigator as Navigator & {deviceMemory?: number}).deviceMemory;
-      if ((ram && ram <= 2) || navigator.hardwareConcurrency <= 2 ||
-          matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      stage.classList.add('nearby');
+      if (lightMotion() || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       if (!canvas.getContext('webgl2', { alpha:true, antialias:true, failIfMajorPerformanceCaveat:true })) return;
       import('./pendants').then(({mountPendants}) => {
         if (!closed) dispose = mountPendants(canvas);

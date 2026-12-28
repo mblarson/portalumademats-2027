@@ -1,6 +1,6 @@
 import {filePrefix} from '../lib/lideraUpload';
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronLeft, ChevronRight, CircleCheck, FileText, LogOut, Play, Plus, Search, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BookOpen, ChevronLeft, ChevronRight, FileText, LogOut, Play, Search, X } from 'lucide-react';
 import type { Orientation, Props } from './LideraView';
 
 const hero = '/lidera/penteca.webp';
@@ -73,25 +73,15 @@ function Rail({title,children}:{title:string;children:React.ReactNode}){
     </div><div className="ld-rail" ref={ref}>{children}</div></section>;
 }
 
-type RecordState = {saved?:boolean;last?:string;done?:string[]};
-type History = Record<string,RecordState>;
-const keyOf=(l:Lesson)=>l.link||l.name;
-const resume=(item:Orientation,state:RecordState={})=>{
-  const files=lessons(item);
-  const current=files.findIndex(l=>keyOf(l)===state.last && !state.done?.includes(keyOf(l)));
-  return current>=0 ? current : Math.max(0,files.findIndex(l=>!state.done?.includes(keyOf(l))));
-};
-
-function Course({item,index,initial,state,update,close}:{
-  item:Orientation;index:number;initial:number;state:RecordState;
-  update:(data:RecordState)=>void;close:()=>void
+function Course({item,index,initial,close}:{
+  item:Orientation;index:number;initial:number;
+  close:()=>void
 }){
   const ref=useRef<HTMLDialogElement>(null);
   const [active,setActive]=useState(initial);
   const files=lessons(item);
   const file=files[active];
   const source=media(file?.link);
-  const done=state.done||[];
   useEffect(()=>{
     const el=ref.current!;
     const old=document.body.style.overflow;
@@ -101,10 +91,8 @@ function Course({item,index,initial,state,update,close}:{
   },[]);
   function open(i:number){
     setActive(i);
-    if(i>=0) update({last:keyOf(files[i])});
     if(ref.current) ref.current.scrollTop=0;
   }
-  const completed=file && done.includes(keyOf(file));
   return <dialog className="ld-course" ref={ref} aria-label={item.title} onCancel={close}
     onClick={e=>{if(e.currentTarget===e.target)close()}}>
     <article>
@@ -122,9 +110,7 @@ function Course({item,index,initial,state,update,close}:{
           <button onClick={()=>open(-1)}><ArrowLeft size={17}/>{item.title}</button>
           <h2>{active+1}. {file.name}</h2>
           <div className="ld-controls">
-            <button className="ld-primary" aria-pressed={completed} onClick={()=>update({done:completed?done.filter(k=>k!==keyOf(file)):[...done,keyOf(file)]})}>
-              <CircleCheck size={18}/>{completed?'Concluída':'Marcar como concluída'}</button>
-            {active+1<files.length && <button className="ld-secondary" onClick={()=>open(active+1)}>Próxima aula <ChevronRight size={18}/></button>}
+            {active+1<files.length && <button className="ld-primary" onClick={()=>open(active+1)}>Próxima aula <ChevronRight size={18}/></button>}
             {source.link && (source.embed||source.video||source.image||source.pdf) && <a href={source.link} target="_blank" rel="noopener noreferrer">Abrir em nova aba <ArrowUpRight size={17}/></a>}
           </div>
         </div>
@@ -132,8 +118,7 @@ function Course({item,index,initial,state,update,close}:{
         <div className="ld-detail"><ImageArt item={item} index={index}/><div>
           <h2>{item.title}</h2>
           <div className="ld-controls">
-            <button className="ld-primary" onClick={()=>open(resume(item,state))}><Play fill="currentColor" size={19}/>{state.last?'Continuar':'Iniciar'}</button>
-            <button className="ld-round" aria-label="Minha lista" aria-pressed={!!state.saved} onClick={()=>update({saved:!state.saved})}>{state.saved?<Check/>:<Plus/>}</button>
+            <button className="ld-primary" onClick={()=>open(0)}><Play fill="currentColor" size={19}/>Iniciar</button>
           </div>
         </div></div>
         <div className="ld-read"><strong>{item.subtitle}</strong><p>{item.comment}</p></div>
@@ -142,43 +127,29 @@ function Course({item,index,initial,state,update,close}:{
         {files.map((l,i)=><button className="ld-episode" key={i} aria-current={i===active} onClick={()=>open(i)}>
           <b>{i+1}</b><span><ImageArt item={item} index={index+i}/><Play size={19} fill="white"/></span>
           <div>{l.name}<small>{media(l.link).video?'Videoaula':l.text?'Leitura':'Material de apoio'}</small></div>
-          {done.includes(keyOf(l))&&<CircleCheck aria-label="Concluída" color="#51d98b"/>}
         </button>)}
       </section>
     </article>
   </dialog>;
 }
 
-export function Catalog({name,profile,items,loading,loadError,onRetry,onLogout,onBack,viewerId}:Props) {
+export function Catalog({name,profile,items,loading,loadError,onRetry,onLogout,onBack}:Props) {
   const [current,setCurrent]=useState<{item:Orientation;lesson:number}>();
-  const [filter,setFilter]=useState(false);
   const [query,setQuery]=useState('');
   const [search,setSearch]=useState(false);
   const [account,setAccount]=useState(false);
-  const storage=viewerId?'lidera:catalog:'+viewerId:null;
-  const [history,setHistory]=useState<History>(()=>{
-    try{return storage ? JSON.parse(localStorage.getItem(storage)||'{}')||{} : {}}catch{return {}}
-  });
-  function update(item:Orientation,data:RecordState){
-    const next={...history,[item.id]:{...history[item.id],...data}};
-    setHistory(next);
-    try{if(storage)localStorage.setItem(storage,JSON.stringify(next))}catch{}
-  }
   function open(item:Orientation,lesson=-1){
-    if(lesson>=0) update(item,{last:keyOf(lessons(item)[lesson])});
     setCurrent({item,lesson});
   }
-  const visible=items.filter(item=>(!filter || history[item.id]?.saved) &&
+  const visible=items.filter(item=>
     [item.title,item.subtitle,...item.materials.map(m=>m.name)].join(' ').toLowerCase().includes(query.toLowerCase().trim()));
   const featured=visible[0];
-  const filtered=filter||!!query.trim();
-  const recent=visible.filter(i=>history[i.id]?.last && lessons(i).some(l=>!history[i.id]?.done?.includes(keyOf(l))));
+  const filtered=!!query.trim();
 
   return <>
     <nav className="ld-nav">
       <button aria-label="Voltar ao portal" onClick={onBack}><Brand/></button>
-      <button className="ld-tab" aria-pressed={!filter} onClick={()=>{setQuery('');setSearch(false);setFilter(false);window.scrollTo(0,0)}}>Início</button>
-      <button className="ld-tab" aria-pressed={filter} onClick={()=>{setFilter(!filter);setQuery('');window.scrollTo(0,0)}}>Minha lista</button>
+      <button className="ld-tab" aria-current="page" onClick={()=>{setQuery('');setSearch(false);window.scrollTo(0,0)}}>Início</button>
       <button className="ld-search" aria-label="Pesquisar" onClick={()=>{setSearch(!search);setQuery('');window.scrollTo(0,0)}}>{search?<X/>:<Search/>}</button>
       <button className="ld-avatar" aria-label="Minha conta" aria-expanded={account} onClick={()=>setAccount(!account)}>{(name||'L')[0]}</button>
       {account && <div className="ld-account"><b>{name||'Liderança'}</b>
@@ -189,20 +160,14 @@ export function Catalog({name,profile,items,loading,loadError,onRetry,onLogout,o
     {search && <input className="ld-input" type="search" aria-label="Pesquisar cursos e aulas" autoFocus value={query} onChange={e=>setQuery(e.target.value)} placeholder="Pesquisar cursos e aulas"/>}
     {loadError || loading || !featured ? <div role="status" className="ld-wait">
       {loadError ? <button className="ld-action" onClick={onRetry}>Erro ao carregar. Tentar novamente</button> :
-       loading?'Carregando catálogo…':query?'Nenhum resultado encontrado.':filter?'Use o botão + nos cursos para criar sua lista.':'Nenhuma orientação disponível.'}</div>
+       loading?'Carregando catálogo…':query?'Nenhum resultado encontrado.':'Nenhuma orientação disponível.'}</div>
     : <>
       {!filtered && <header className="ld-feature">
         <img className="ld-image" fetchPriority="high" src={hero} alt=""/>
         <div><h1>LIDERA UMADEMATS</h1></div>
       </header>}
       <div className={'ld-shelves'+(filtered?' filtered':'')}>
-        {!!recent.length && !filtered && <Rail title="Continuar estudando">{recent.map(item=>{
-          const list=lessons(item), state=history[item.id];
-          const count=list.filter(l=>state.done?.includes(keyOf(l))).length;
-          return <button className="ld-wide" key={item.id} onClick={()=>open(item,resume(item,state))}><ImageArt item={item} index={items.indexOf(item)}/><b>{item.title}</b>
-          <small>{count} de {list.length} concluídas</small><progress value={count} max={list.length}/></button>
-        })}</Rail>}
-        <Rail title={query?'Resultados da busca':filter?'Minha lista':'Cursos em destaque'}>
+        <Rail title={query?'Resultados da busca':'Cursos em destaque'}>
           {visible.map((item,i)=>items.length===1 ? (
             <button className="ld-cover" key={item.id} onClick={()=>open(item)}>
               <ImageArt item={item} index={0}/><b>{item.title}</b>
@@ -222,7 +187,7 @@ export function Catalog({name,profile,items,loading,loadError,onRetry,onLogout,o
         </Rail>}
       </div>
     </>}
-    {current && <Course {...current} index={items.indexOf(current.item)} initial={current.lesson} state={history[current.item.id]||{}}
-      update={data=>update(current.item,data)} close={()=>setCurrent(undefined)}/>}
+    {current && <Course {...current} index={items.indexOf(current.item)} initial={current.lesson}
+      close={()=>setCurrent(undefined)}/>}
   </>;
 }

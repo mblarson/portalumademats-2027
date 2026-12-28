@@ -523,11 +523,11 @@
  background:#070714;display:flex;align-items:center;flex-direction:column;text-align:center;
 }
 .broadcast::before,.broadcast::after{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none}
-.broadcast::before{background:url(/galaxy.webp) center/cover;inset:-4%}
+.broadcast.nearby::before{background:url(/galaxy.webp) center/cover;inset:-4%}
 .broadcast::after{background:url(/grain.png);opacity:.065}
 @keyframes sky-drift{to{transform:translate(2%,-2%) scale(1.06)}}
 @media(prefers-reduced-motion:no-preference){
- .broadcast::before{animation:sky-drift 17s ease-in-out infinite alternate}
+ .broadcast.on-screen::before{animation:sky-drift 17s ease-in-out infinite alternate}
 }
 .chain-rail{
  width:100%;height:var(--rail-height);flex:none;display:grid;place-items:center;
@@ -774,3 +774,12 @@ html:has(.route-options[open]){overflow:hidden}
  .journey-copy h2{font-size:min(8vw,13svh)}
  .journey-copy p{margin-block:.6em}
 }
+
+/* Keep the hero, scroll transitions and navigation. Avoid continuous decoration on slower devices. */
+.landing[data-lite=true] .forest-grain::before,
+.landing[data-lite=true] .broadcast::before,
+.landing[data-lite=true] :is(.pin-ball,.bat,.pilot,.journey-stop img,.journey-copy h2>span>span){
+  animation:none!important;
+  will-change:auto;
+}
+.landing[data-lite=true] :is(.pilot,.journey-runner,.journey-stop img){filter:none}

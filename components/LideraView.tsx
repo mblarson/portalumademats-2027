@@ -21,7 +21,6 @@ export interface UserProfile {
 const SECTORS = ["A", "B", "C1", "C2", "D", "E", "F", "G", "H", "I", "J", "M", "N"];
 
 export interface Props {
-  viewerId?: string;
   stage: 'checking' | 'login' | 'register' | 'library';
   name?: string;
   profile?: UserProfile;

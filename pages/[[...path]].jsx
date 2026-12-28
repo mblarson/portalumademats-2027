@@ -8,11 +8,17 @@ const shareImage = `https://${process.env.PORTAL_PUBLIC_HOST}/umademats-whatsapp
 
 export default function Home(){
   useEffect(()=>{
+    // Legacy views use Google fonts. The landing page uses local fonts.
+    const fonts = document.createElement('link')
+    fonts.rel = 'stylesheet'
+    fonts.href = "https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Inter:wght@400;700;900&family=Merriweather:wght@300;400;700&family=Montserrat:wght@300;400;700;900&display=swap"
+    document.head.appendChild(fonts)
     if (location.pathname === '/' && matchMedia('(max-width: 767px)').matches) prepareMobileCover()
     if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js', {scope:'/',updateViaCache:'none'})
         .catch(()=>console.warn('Instalação do portal indisponível neste navegador.'))
     }
+    return () => fonts.remove()
   },[])
   return <><Head><title>UMADEMATS - Portal</title>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -36,6 +42,7 @@ export default function Home(){
     <meta property="og:image:width" content="512"/>
     <meta property="og:image:height" content="512"/>
     <meta property="og:image:alt" content="Bem-vindo ao Portal UMADEMATS – Assembleia de Deus de Mato Grosso do Sul"/>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Inter:wght@400;700;900&family=Merriweather:wght@300;400;700&family=Montserrat:wght@300;400;700;900&display=swap"/>
+    <link rel="preconnect" href="https://qvsjlvdiuxuotlmdmtzr.supabase.co" crossOrigin="anonymous"/>
+    <link rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href="/fonts/BowlbyOne-Regular.woff2"/>
   </Head><Portal/></>
 }
