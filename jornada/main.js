@@ -12,7 +12,7 @@ const pathLayer=document.createElement('canvas')
 pathLayer.width=1672
 pathLayer.height=941
 let cachedLimit=-1
-art.src=import.meta.env.BASE_URL+'origens.png'
+art.src=import.meta.env.BASE_URL+'origens.webp'
 
 import {account} from './account'
 import {journey} from './progress'
@@ -24,27 +24,31 @@ const opening=window.openingScreen
 opening.advance(25,'Carregando o cenário…')
 await art.decode()
 opening.advance(85,'Verificando sua sessão…')
-const stores=await account(restore,opening.finish)
-if(!stores){
+const session=await account(restore,opening.finish)
+if(!session){
  await opening.finish()
  if(!$('#account').open)$('#account').showModal()
  return
 }
+const {stores,explore}=session
 const games=worlds.map((world,i)=>({...journey(world,stores[i]),world}))
 let wi=0,game=games[0],state=game.state,stages=worlds[0].stages
 let {position,stops,trail,width}=route(worlds[0])
 let overview=false,selected=0,cross=null,zoom=1,pan=[0,0],skip=false,sceneId=0
 const earnedWorld=i=>games[i].state.rewards.includes(worlds[i].seal)
-const unlocked=()=>{const first=worlds.findIndex((_,i)=>!earnedWorld(i));return first<0?13:first}
+const earnedLimit=()=>{const first=worlds.findIndex((_,i)=>!earnedWorld(i));return first<0?13:first}
+const unlocked=()=>explore?worlds.length-1:earnedLimit()
+const pointLimit=()=>explore?stages.length-1:state.unlocked
+const preview=()=>explore&&(wi>earnedLimit()||target>state.unlocked)
 const total=()=>games.reduce((n,g)=>n+g.state.read.length,0)
-const lastWorld=()=>games.reduce((a,g,i)=>i<=unlocked()&&(g.state.last||0)>(games[a].state.last||0)?i:a,0)
+const lastWorld=()=>games.reduce((a,g,i)=>i<=earnedLimit()&&(g.state.last||0)>(games[a].state.last||0)?i:a,0)
 $('#accountTab').onclick=()=>$('#player').click()
 $('#player').onkeydown=e=>{if(['Enter',' '].includes(e.key))$('#player').click()}
 function restore(next,i){
  if(i!==wi){Object.assign(games[i].state,next);hud();return}
  const moved=next.position!==state.position||next.target!==state.target
  Object.assign(state,next)
- if(moved){
+ if(moved&&!explore){
   u=next.position
   index=target=next.target
   openOnArrival=false
@@ -67,7 +71,7 @@ camera[1]-=130
 const busy=()=>u!==stops[target]||t-start<1.55
 function resize(){
  canvas.width=innerWidth;canvas.height=innerHeight
- c.imageSmoothingEnabled=false
+ c.imageSmoothingEnabled=true
 }
 resize()
 window.onresize=resize
@@ -110,7 +114,8 @@ function hud(){
  if(stages.length>8)$('section').textContent='Etapa '+(target+1)+' de '+stages.length
  else $('section').innerHTML=stages.map((_,i)=>'<i class="'+(game.earned(i)?(game.ready(i)?'on':'review'):'')+'"></i>').join('')
  $('#prev').disabled=busy()||target===0
- $('#next').disabled=busy()||target>=state.unlocked
+ $('#next').disabled=busy()||target>=pointLimit()
+ if(explore)$('#advanceHint').textContent=preview()?'Exploração • use as setas':'Ler • use as setas para explorar'
  $('#read').disabled=busy()
  $('#reset').disabled=busy()||target===0
  $('#pause').innerHTML='<svg viewBox="0 0 16 16"><path d="'+(paused?'M3 1v14l11-7z':'M3 2h4v12H3zM10 2h4v12h-4z')+'"/></svg>'
@@ -121,7 +126,8 @@ function updatePanel(){
  const percent=Math.round(n/list.length*100)
  $('.meter span').style.width=percent+'%'
  $('#summary').textContent=n+' de '+list.length+' capítulos · '+percent+'%'
- $('#finish').disabled=!game.ready(index)
+ $('#finish').disabled=preview()||!game.ready(index)
+ if(preview())$('#summary').textContent='Exploração • sem alterar suas leituras'
  $('#finish').textContent=game.earned(index)?'Concluir revisão':'Finalizar etapa'
  hud()
 }
@@ -135,6 +141,7 @@ function read(){
  for(const chapter of stage.chapters){
   const label=document.createElement('label'),box=document.createElement('input')
   box.type='checkbox'
+  box.disabled=preview()
   box.checked=state.read.includes(chapter)
   box.onchange=()=>{game.mark(index,chapter,box.checked);updatePanel()}
   label.append(box,chapter)
@@ -145,6 +152,7 @@ function read(){
  panel.scrollTop=0
 }
 function persist(){
+ if(explore){saved=t;return}
  state.position=u
  state.target=target
  game.save()
@@ -156,7 +164,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()})
 function go(n,open=false){
  if(overview){if(!cross&&n>=0&&n<14){selected=n;pan=[0,0];hud()}return}
  pan=[0,0]
- if(busy()||n<0||n>state.unlocked)return
+ if(busy()||n<0||n>pointLimit())return
  if(n===index)return read()
  target=n
  paused=false
@@ -165,6 +173,7 @@ function go(n,open=false){
  hud()
 }
 $('#finish').onclick=()=>{
+ if(preview())return
  const result=game.finish(index)
  if(!result)return
  panel.close()
@@ -202,7 +211,7 @@ function hit(e){
  if(overview)return mapPoints.findIndex(([x,y])=>Math.hypot(x-p.x,y-p.y)<85)
  return stops.findIndex((v,i)=>{
   const [x,y]=position(v)
-  return i<=state.unlocked&&Math.abs(p.x-x)<65&&p.y>y-(i===index?180:60)&&p.y<y+55
+  return i<=pointLimit()&&Math.abs(p.x-x)<65&&p.y>y-(i===index?180:60)&&p.y<y+55
  })
 }
 canvas.onclick=e=>{if(!dragged)go(hit(e),true)}
@@ -228,9 +237,11 @@ function mapScale(w,h){
  }
  return scale
 }
+const basic=(navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4
+const frameInterval=basic?32:1000/45
 function frame(now){
  if(document.hidden){last=now;requestAnimationFrame(frame);return}
- if(now-last<1000/45){requestAnimationFrame(frame);return}
+ if(now-last<frameInterval){requestAnimationFrame(frame);return}
 
  const dt=paused?0:Math.min(.08,(now-last)/1000)
  last=now;t+=dt
@@ -264,11 +275,11 @@ function frame(now){
  c.setTransform(s,0,0,s,offset(0,w,width,x),offset(1,h,941,y-130))
  const time=prefs.reduce?0:t
  if(!wi){
- c.drawImage(art,0,0)
+ c.drawImage(art,0,0,1672,941)
  ambient(c,time)
  effects(c,time,state.rewards,event,age,x,y)
- if(cachedLimit!==state.unlocked){
-  cachedLimit=state.unlocked
+ if(cachedLimit!==pointLimit()){
+  cachedLimit=pointLimit()
   const layer=pathLayer.getContext('2d')
   layer.clearRect(0,0,1672,941)
   trail(layer,stops[cachedLimit])
@@ -284,9 +295,9 @@ function frame(now){
   c.restore()
  }
  const step=(width-354)/(stops.length-1)
- road(c,position,Math.max(0,Math.floor((left-195)/step)),Math.min(stops.length-1,Math.ceil((left+w/s)/step)),state.unlocked)
+ road(c,position,Math.max(0,Math.floor((left-195)/step)),Math.min(stops.length-1,Math.ceil((left+w/s)/step)),pointLimit())
  }
- stops.forEach((v,i)=>marker(c,...position(v),game.earned(i)||i===index&&!delta,i===index&&!delta,i<=state.unlocked))
+ stops.forEach((v,i)=>marker(c,...position(v),game.earned(i)||i===index&&!delta,i===index&&!delta,i<=pointLimit()))
  pilgrim(c,x,y-(age<1.3&&!prefs.reduce?Math.abs(Math.sin(age*7))*42:0),time,delta,dir,age<1.3&&!prefs.reduce)
  if(panel.open){
   c.fillStyle='#723f2a';c.fillRect(x+10,y-70,55,42)
@@ -365,7 +376,7 @@ function setup(){
 async function load(id){
  const seq=++sceneId
  const img=new Image()
- img.src=id?import.meta.env.BASE_URL+'maps/'+(id+1)+'.webp':import.meta.env.BASE_URL+'origens.png'
+ img.src=id?import.meta.env.BASE_URL+'maps/'+(id+1)+'.webp':import.meta.env.BASE_URL+'origens.webp'
  toast.dataset.type='load';toast.textContent='Carregando…';toast.hidden=false
  try{await img.decode()}catch{
   if(sceneId===seq){toast.hidden=true;toast.dataset.type='';cross=null;hud();alert('Mapa indisponível. Reconecte para baixar este cenário.')}
@@ -385,7 +396,7 @@ async function enter(i,stage){
  zoom=1;pan=[0,0];start=-100;event=-1;celebrate=paused=skip=openOnArrival=false
  $('#medal').innerHTML=badge(i);$('#medal').ariaLabel=worlds[i].seal
  canvas.ariaLabel=worlds[i].title
- if(state.read.length||i||state.rewards.length){state.last=Date.now();persist()}
+ if(!explore&&(state.read.length||i||state.rewards.length)){state.last=Date.now();persist()}
  theme(i+1);hud()
  if(!prefs.reduce)$('#player').animate([{transform:'translateY(-50px)',opacity:0},{transform:'translateY(0)',opacity:1}],{duration:550})
  if(stage!==undefined&&!busy())go(stage,true)
@@ -427,13 +438,12 @@ function drawAtlas(dt){
  mapPoints.forEach(([x,y],i)=>{
   if(i>max||cross&&i===wi+1){
    c.save();c.globalAlpha=i>max?.58:Math.max(0,.58-cross.elapsed*.45)
-   for(let k=-3;k<=3;k++){
-    c.fillStyle='#e7f4ff'
-    c.fillRect(x+k*42-21+Math.round(Math.sin(prefs.reduce?0:t+k)*8),y-104+6*k*k,46,180-11*k*k)
-   }
+   const mist=c.createRadialGradient(x,y,15,x,y,138)
+   mist.addColorStop(0,'#eefaff');mist.addColorStop(1,'#eefaff00')
+   c.fillStyle=mist;c.fillRect(x-138,y-138,276,276)
    c.restore()
   }
-  marker(c,x,y,i<=max,i===wi&&!cross,i<=max)
+  marker(c,x,y,i<=earnedLimit(),i===wi&&!cross,i<=max)
   c.fillStyle=selected===i?'#ffcf58':'#182542';c.fillRect(x-34,y+42,68,39)
   c.fillStyle=selected===i?'#192541':'#fff5c5';c.font='bold 32px system-ui';c.textAlign='center'
   c.fillText(String(i+1).padStart(2,'0'),x,y+73)
@@ -491,7 +501,7 @@ async function ending(){
  const d=dialog.querySelector('canvas').getContext('2d')
  for(const w of worlds){
   if(stop||!dialog.open)break
-  const img=new Image();img.src=w.i?import.meta.env.BASE_URL+'maps/'+(w.i+1)+'.webp':import.meta.env.BASE_URL+'origens.png'
+  const img=new Image();img.src=w.i?import.meta.env.BASE_URL+'maps/'+(w.i+1)+'.webp':import.meta.env.BASE_URL+'origens.webp'
   try{await img.decode()}catch{continue}
   dialog.querySelector('h2').textContent=w.title
   for(let j=0;j<30&&dialog.open&&!stop;j++){

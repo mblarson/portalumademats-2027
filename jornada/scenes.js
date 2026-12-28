@@ -8,16 +8,7 @@ export function route(w){
  const position=u=>[177+u*(width-354)/(stops.length-1),566+111*Math.sin(u*1.41+w.i)+24*Math.cos(u*2.85)]
  return {stops,width,position}
 }
-export function road(c,pos,start,end,limit){
- for(let [size,dy,fill] of [[18,4,'#61392c'],[16,0,'#b07639'],[13,0,'#ffd783'],[9,0,'#eeb867'],[3,0,'#7d492a']]){
-  c.fillStyle=fill
-  for(let k=start*120;k<=end*120;k+=size===3?10:1){
-   const [x,y]=pos(k/120)
-   if(size===3)c.fillStyle=k/120<=limit?'#fff9bf':fill
-   c.fillRect(Math.round(x/3)*3-size,Math.round(y/3)*3-size+dy,size*2,size*2)
-  }
- }
-}
+export const road=original.drawPath
 const icons=['','0010010011111001111111111010100101001010001000100','0001000001100001110101111111111111101111100111000','1110111111111110001001000100100010010001001000100','1001001011111011111111111111011111001111101111111','1000001100100110010011001001100100110111011111111','0001000001110011111111111111011111000111000001000','0001000000100001010101001001011111000111000001000','0001000001110001111101111111010001001010101111111','0001000000100011111110001000000100000010000001000','0001000000110000011100001111100100111111100111000','1111111100000110101011001001100000111111110000000','0001000001110000010000111110111111101111100010100','0011100010001010000011000001100000101000100011100']
 export function badge(i){
  if(!i)return seal
@@ -28,9 +19,15 @@ export function badge(i){
 export function weather(c,id,t,game,page){
  const done=game.state.rewards.length
  const earned=chapter=>{const n=game.world.stages.findIndex(s=>s.chapters.includes(chapter));return n>=0&&game.earned(n)}
- const box=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)}
+ const box=(x,y,w,h,color)=>{c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,Math.min(Math.abs(w),Math.abs(h),8)/2);c.fill()}
  const wave=Math.sin(t*2)
  const glow=(x,y,r)=>{box(x-r,y-2,r*2,5,'#ffe88d');box(x-2,y-r,5,r*2,'#fff9c0')}
+ const haze=(x,y,w,h,color)=>{
+  c.save();c.translate(x,y);c.scale(w,h)
+  const g=c.createRadialGradient(0,0,0,0,0,1)
+  g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00')
+  c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
+ }
  c.save()
  if(id===2&&earned('Gênesis 12')){
   const x=110+(t*21)%370
@@ -58,7 +55,7 @@ export function weather(c,id,t,game,page){
  if(id===11)for(let j=0;j<done*4;j++)box(427+j*6,279+25*Math.sin(j/23),4,4,'#fff4be')
  if(id===13)for(let j=0;j<done;j++)glow(64+143*j,194+Math.sin(j)*55,14+wave*4)
  if(id===3&&!earned('Êxodo 14')){
-  for(let j=0;j<29;j++)box(824-j*2,120+j*8,54+j*4,9,j%3?'#267fa7':'#50c9e6')
+  haze(775,210,165,130,'#61cef5bc')
  }
  if(id===4&&earned('Josué 6')){
   for(let j=0;j<22;j++)box(820+j*18,215+Math.sin(j)*12,21,38,'#ad7549')
@@ -67,9 +64,11 @@ export function weather(c,id,t,game,page){
  if(id===7)box(0,0,1672,941,'rgba(31,13,55,'+Math.min(.44,done*.022)+')')
  if([3,5,9,14].includes(id)){
   const progress=id===9?(earned('Neemias 6')?1:earned('Esdras 6')?.58:.1):id===3?(earned('Êxodo 40')?1:0):id===5?(earned('1 Reis 8')?1:done/80):done/9
-  c.globalAlpha=.7
-  for(let j=0;j<18;j++)box((id===14?750:974)+j*35,40,36,(1-progress)*(210+25*Math.cos(j)),id===14?'#272551':'#eed9ac')
-  c.globalAlpha=1
+  if(progress<1){
+   c.globalAlpha=Math.max(0,1-progress)
+   haze(id===14?1060:1280,145,475,235,id===14?'#272551b0':'#eed9aca0')
+   c.globalAlpha=1
+  }
   if(progress>=1)for(let j=0;j<11;j++)glow(990+j*48,75+Math.sin(j*91+t)*30,8)
  }
  if(id===2&&earned('Gênesis 28'))for(let j=0;j<14;j++)box(402+j*9,226-j*13,56,4,'#ffed9d')
@@ -82,7 +81,7 @@ export function weather(c,id,t,game,page){
   const x=(t*81)%1600
   box(x,410,32,22,'#71432e');box(x+5,383,17,27,'#e6ae66');box(x+12,389,24,15,'#fff7c5')
  }
- if([10,11,14].includes(id)){
+ if([10,11].includes(id)){
   const x=490+(t*23)%320,y=235+wave*4
   box(x,y,58,9,'#4c2629');box(x+29,y-47,4,47,'#78422c')
   for(let i=1;i<9;i++)box(x+29-i*3,y-48+i*5,i*3,5,'#fff6cc')
@@ -100,7 +99,7 @@ export function weather(c,id,t,game,page){
  }
  for(let j=0;j<3;j++){
   const x=(t*12+j*674)%2100-360
-  for(let k=0;k<6;k++)box(x+k*45,65+j*56-[0,20,39,29,15,0][k],46,45,'#fffdf134')
+  haze(x,65+j*56,235,50,'#fffdf12e')
  }
  c.restore()
 }

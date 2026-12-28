@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 body{margin:0;background:#112039;color:#fff6d2;font:700 24px/1.18 system-ui,sans-serif;text-shadow:0 1px 2px #100f26;user-select:none}
-canvas{position:absolute;width:100%;height:100%;image-rendering:pixelated}
+canvas{position:absolute;width:100%;height:100%;image-rendering:auto}
 header,footer,nav{display:flex;align-items:center;position:fixed;gap:12px}
 header,nav button,footer{background:#192541;border:3px solid #ffdb83;box-shadow:0 0 0 3px #26192a,0 5px 0 3px #23182bbb,inset 0 3px #45506a,inset 0 -3px #0c122a;border-radius:6px}
 header,nav{top:max(16px,env(safe-area-inset-top))}
@@ -96,7 +96,7 @@ section{color:#ffca64;font-size:15px}
 @media(max-height:550px){#tools{zoom:.8;top:80px}#accountTab{display:block;top:60px;zoom:.8}#home{padding:12px;max-height:95dvh}h1{font-size:36px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:370px){#player{max-width:49vw}#player small{font-size:10px}#region,#total{font-size:14px}#tools button{padding:5px}#read strong{font-size:16px}}
-body.locked{background:#172542 url('/origens.png') center/cover}
+body.locked{background:#172542 url('/origens.webp') center/cover}
 body.locked > :not(#account):not(#opening){display:none!important}
 body.locked #account{text-align:center}
 #guide{width:min(92%,390px);max-height:94dvh;text-align:center;background:#172542}
