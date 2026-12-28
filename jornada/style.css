@@ -123,3 +123,21 @@ body:not(.locked) .welcomeBrand{display:none}
 .motto{margin:7px 0 16px;font-size:16px}
 .locked #account>small{font-size:clamp(19px,6vw,26px);letter-spacing:.04em;margin-bottom:9px}
 @media(max-height:550px){#home h1{font-size:28px;margin:6px 0}.motto{margin:4px 0}}
+@media (orientation:portrait){
+ body.locked{background-image:url('/maps/portrait/1.webp')}
+ #read:disabled #advanceHint{display:flex;visibility:hidden}
+ #player,nav{top:max(12px,env(safe-area-inset-top))}
+ #tools,#accountTab{top:calc(max(12px,env(safe-area-inset-top)) + 70px)}
+ footer{bottom:max(14px,env(safe-area-inset-bottom))}
+}
+@media (orientation:portrait) and (max-height:700px){
+ footer{padding:6px 0}
+ #advanceHint{font-size:12px;padding:4px 6px;margin-top:6px}
+ #prev,#next{width:35px;padding:7px}
+}
+@media (orientation:portrait) and (max-width:759px){
+ #player{max-width:calc(100vw - 126px);padding:3px 8px}
+ #player div{font-size:clamp(13px,3.8vw,16px);line-height:1.08}
+ #player small{margin-bottom:2px}
+ #region,#total{font-size:inherit}
+}
