@@ -77,7 +77,7 @@ div.ld-back:after{content:'';position:absolute;inset:0;background:radial-gradien
 .ld-feature,.ld-detail{position:relative;isolation:isolate;display:flex;align-items:flex-end;background:#101010;overflow:hidden}
 .ld-feature{margin-top:-80px;min-height:clamp(520px,72svh,950px);padding:145px var(--edge) 108px}
 .ld-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
-.ld-feature>.ld-image{object-position:65% 32%}
+
 .ld-feature:after,.ld-detail:after,.ld-wide:after,.ld-poster span:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#101010,transparent 35%),linear-gradient(90deg,#080808e8,transparent 85%);z-index:-1}
 .ld-feature>div{width:min(50vw,730px)}
 .ld-feature small{display:flex;align-items:center;gap:12px;font-weight:700;font-size:13px;letter-spacing:.24em;color:#eee}
@@ -147,8 +147,8 @@ div.ld-back:after{content:'';position:absolute;inset:0;background:radial-gradien
  .ld-search svg{width:20px}
  .ld-tab{font-size:13px}
  .ld-feature{margin-top:-66px;min-height:clamp(410px,63svh,670px);padding:128px 5vw 78px;justify-content:center;text-align:center}
- .ld-feature>.ld-image{object-position:78% 30%}
- .ld-feature:after{background:linear-gradient(transparent 18%,#10101080 43%,#101010 96%)}
+
+
  .ld-feature>div{width:100%}
  .ld-feature small{justify-content:center;font-size:11px;gap:7px}
  .ld-feature i{font-size:23px}
@@ -191,3 +191,26 @@ div.ld-back:after{content:'';position:absolute;inset:0;background:radial-gradien
 .ld-cover{width:min(88vw,clamp(340px,32vw,620px));text-align:left}
 .ld-cover .ld-image{position:static;aspect-ratio:16/9;height:auto;object-fit:contain;border-radius:8px;background:#181818}
 .ld-cover b{display:block;margin-top:10px;font-size:clamp(17px,1.45vw,26px)}
+
+/* Keep the laptop visible next to Penteca. */
+.ld-feature{background:#101010}
+.ld-feature>.ld-image{left:auto;width:76%;object-fit:cover;object-position:34% 50%;mask-image:linear-gradient(to right,transparent,#000 22%)}
+.ld-feature:after{background:linear-gradient(0deg,#101010,transparent 21%),linear-gradient(90deg,#101010e6,transparent 50%)}
+@media(max-width:760px){
+ .ld-feature>.ld-image{width:100%;height:76%;object-position:36% 50%;mask-image:linear-gradient(to top,transparent,#000 16%)}
+ .ld-feature:after{background:linear-gradient(transparent 63%,#101010 78%)}
+}
+@media(min-width:761px){
+ .ld-feature>div{width:40vw}
+ .ld-rail{clip-path:inset(0 calc(var(--edge) - 6px));--gap:1.35vw;--cols:3;gap:var(--gap);scroll-snap-type:x proximity;align-items:flex-start;padding-block:16px 26px}
+ .ld-rail>button{width:calc((100% + var(--gap)) / var(--cols) - var(--gap));scroll-snap-stop:normal}
+ .ld-rail>button:is(:hover,:focus-visible){transform:none;outline:2px solid #fffc;outline-offset:3px;border-radius:8px}
+ .ld-rail .ld-poster{padding-left:0}
+ .ld-rail .ld-poster span{aspect-ratio:16/9;padding:7% 5% 6% 21%}
+ .ld-rail .ld-poster em{font-size:clamp(48px,4vw,90px)}
+ .ld-rail .ld-wide{min-height:0;padding:14px}
+ .ld-rail .ld-wide b,.ld-rail .ld-wide small{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:2}
+ .ld-rail .ld-wide small{-webkit-line-clamp:1}
+}
+@media(min-width:1150px){.ld-rail{--cols:4}}
+@media(min-width:1700px){.ld-rail{--cols:5}}

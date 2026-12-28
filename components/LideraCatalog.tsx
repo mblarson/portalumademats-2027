@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronLeft, ChevronRight, CircleCheck, FileText, LogOut, Play, Plus, Search, X } from 'lucide-react';
 import type { Orientation, Props } from './LideraView';
 
-const art = [0,1,2,3].map(i=>'/lidera/'+i+'.webp').concat(['/encontro-1.webp','/encontro-2.webp','/encontro-3.webp']);
+const hero = '/lidera/penteca.webp';
+const art = [hero, '/lidera/1.webp', '/lidera/2.webp', '/lidera/3.webp', '/encontro-1.webp', '/encontro-2.webp', '/encontro-3.webp'];
 export function Brand() {
   return <span className="ld-brand">LIDERA</span>;
 }
@@ -40,17 +41,30 @@ function Rail({title,children}:{title:string;children:React.ReactNode}){
   const [edges,setEdges]=useState([false,false]);
   useEffect(()=>{
     const el=ref.current!;
-    const update=()=>setEdges([el.scrollLeft>2,el.scrollLeft+el.clientWidth<el.scrollWidth-2]);
+    const update=()=>{
+      const left=el.scrollLeft>2, right=el.scrollLeft+el.clientWidth<el.scrollWidth-2;
+      setEdges(prev=>prev[0]===left && prev[1]===right ? prev : [left,right]);
+    };
     const ro=new ResizeObserver(update);
     ro.observe(el);
     el.addEventListener('scroll',update);
     update();
     return ()=>{ro.disconnect();el.removeEventListener('scroll',update)};
   },[children]);
+  function move(direction:number){
+    const rail=ref.current;
+    if (!rail) return;
+    let distance=rail.clientWidth*.8;
+    if (window.matchMedia('(min-width:761px)').matches && rail.children.length>1) {
+      const stride=rail.children[1].getBoundingClientRect().left-rail.children[0].getBoundingClientRect().left;
+      distance=stride*Math.max(1,Math.round(distance/stride));
+    }
+    rail.scrollBy({left:direction*distance});
+  }
   return <section className="ld-row"><div><h2>{title}</h2>
     {edges.some(Boolean) && <div>{[ChevronLeft,ChevronRight].map((Icon,i)=><button key={i}
       disabled={!edges[i]} aria-label={(i?'Avançar em ':'Voltar em ')+title}
-      onClick={()=>ref.current?.scrollBy({left:(i?1:-1)*ref.current.clientWidth*.8})}><Icon/></button>)}</div>}
+      onClick={()=>move(i?1:-1)}><Icon/></button>)}</div>}
     </div><div className="ld-rail" ref={ref}>{children}</div></section>;
 }
 
@@ -171,7 +185,7 @@ export function Catalog({name,profile,items,loading,loadError,onRetry,onLogout,o
        loading?'Carregando catálogo…':query?'Nenhum resultado encontrado.':filter?'Use o botão + nos cursos para criar sua lista.':'Nenhuma orientação disponível.'}</div>
     : <>
       {!filtered && <header className="ld-feature">
-        <img className="ld-image" src={art[0]} alt=""/>
+        <img className="ld-image" fetchPriority="high" src={hero} alt=""/>
         <div><h1>LIDERA UMADEMATS</h1></div>
       </header>}
       <div className={'ld-shelves'+(filtered?' filtered':'')}>
