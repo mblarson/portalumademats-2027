@@ -1,8 +1,11 @@
-// Hints only. Unsupported APIs should not force the lightweight mode.
+// Browsers can cap hardwareConcurrency for privacy. Never use it alone.
 export function lightMotion() {
   if (typeof navigator === 'undefined') return false;
   const device = navigator as Navigator & {deviceMemory?:number; connection?:{saveData?:boolean}};
-  return !!device.connection?.saveData ||
-    (device.deviceMemory ?? Infinity) <= 4 ||
-    (device.hardwareConcurrency > 0 && device.hardwareConcurrency <= 4);
+  if (device.connection?.saveData) return true;
+
+  const ram = device.deviceMemory;
+  if (!ram || ram <= 0) return false;
+  const cores = device.hardwareConcurrency;
+  return ram <= 2 || (ram <= 4 && cores > 0 && cores <= 4);
 }
