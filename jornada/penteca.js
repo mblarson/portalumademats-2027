@@ -1,112 +1,139 @@
-// Logical coordinates are anchored at the soles. Only rasterize each pose once.
-const poses=new Map()
-const ink='#31172a',night='#15142a',cream='#fffcf1'
-function pose(mode,frame,scale){
- const walking=mode==='walk', cheer=mode==='cheer'
- const angle=frame*Math.PI/8, swing=Math.cos(angle), lift=Math.sin(angle)
- const side=walking?1:0
+// Native 44 × 64 pixel grid. Cache poses so the map only blits one bitmap.
+const poses = new Map()
+const ink='#100e17', orange='#ff7600', gold='#ffca00', white='#fffdf9'
+function pose(frame, walking, cheering, shine) {
+ const key = [frame,walking,cheering,shine].join('/')
+ if (poses.has(key)) return poses.get(key)
  const sprite=document.createElement('canvas')
- sprite.width=152*scale;sprite.height=156*scale
+ sprite.width=48
+ sprite.height=68
  const c=sprite.getContext('2d')
- c.scale(scale,scale);c.translate(76,151)
- c.lineJoin=c.lineCap='round'
- function grad(x,y,X,Y,...colors){
-  const g=c.createLinearGradient(x,y,X,Y)
-  colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color))
-  return g
+ c.translate(24,4)
+ function box(color,x,y,w,h){
+  c.fillStyle=color
+  c.fillRect(x,y,w,h)
  }
- function path(d,fill,stroke=ink,w=2.3){
-  const p=new Path2D(d)
-  if(fill){c.fillStyle=fill;c.fill(p)}
-  if(stroke){c.lineWidth=w;c.strokeStyle=stroke;c.stroke(p)}
+ // Scan at pixel centers to keep diagonals crisp at every game zoom.
+ function shape(color,...points){
+  const ys=points.filter((_,i)=>i%2)
+  for(let y=Math.min(...ys);y<Math.max(...ys);y++){
+   const xs=[]
+   for(let i=0,j=points.length-2;i<points.length;j=i,i+=2){
+    const a=points[i+1], b=points[j+1]
+    if((a>y)!==(b>y))xs.push(Math.round(points[i]+(y+.5-a)*(points[j]-points[i])/(b-a)))
+   }
+   xs.sort((a,b)=>a-b)
+   for(let i=0;i<xs.length;i+=2)box(color,xs[i],y,xs[i+1]-xs[i],1)
+  }
  }
- const line=(d,col,w)=>path(d,null,col,w)
- const paint=(d,col)=>path(d,col,null)
- const bob=walking?-4*lift*lift:2*Math.sin(angle)
- function shoe(sign){
-  const far=walking&&sign===1
-  const phase=-sign*lift, reach=sign*swing
-  const x=walking?reach*23-1:sign*14
-  const y=walking?-Math.max(0,phase)*12:cheer?-6+sign*4*swing:0
-  const knee=walking?x*.43+Math.max(0,phase)*17+3:x*.8
-  const leg='M'+sign*(walking?4:9)+' '+(-47+bob)+' Q'+knee+' '+(-29+y)+' '+x+' '+(-12+y)
-  line(leg,night,8);line(leg,'#584053',1.3)
-  c.save();c.translate(x,y)
-  if(!walking)c.scale(sign,1)
-  c.rotate(walking?.42*Math.max(0,phase)-.18*Math.max(0,reach):cheer?.23:0)
-  path('M-9 -3 L-8 -19 Q-1 -22 7 -19 L12 -12 Q24 -10 24 -3 Q21 1 -9 -3Z',grad(0,-20,4,-4,'#ffcc62','#ff7314','#bf3516'))
-  paint('M-5 -16 L-2 -16 -1 -10 10 -8 -4 -6Z',cream)
-  path('M-9 -6 Q8 -4 24 -6 L24 -2 Q18 1 -9 -1Z',cream,ink,1.7)
-  paint('M12 -6 Q15 -12 20 -9 L23 -6Z',cream)
-  line('M4 -16 L9 -17 M6 -13 L11 -14 M8 -10 L13 -11',night,2)
-  if(far)paint('M-8 -18 L6 -19 12 -12 Q25 -10 24 -2 L-9 -2Z','#35194255')
-  c.restore()
+ if(walking){
+  // Side gait. The planted foot travels backwards at ground speed.
+  const stride=[8,4,0,-4,-8,-5,0,5]
+  const bob=[0,1,2,1,0,1,2,1][frame]
+  function shoe(phase,far){
+   const x=stride[phase], h=[0,0,0,0,1,5,6,3][phase]
+   const bend=[0,1,2,2,3,6,7,6][phase]
+   shape(ink,-4,41-bob,1,40-bob,bend+1,48,x+2,56-h,x-2,56-h,bend-4,49)
+   c.save(); c.translate(x,54-h)
+   shape(ink,-5,0,3,0,6,4,10,5,11,9,9,10,-5,10)
+   shape(far?'#ae411a':orange,-4,1,2,1,5,5,9,6,9,7,-4,7)
+   const w=far?'#b1a4ab':white
+   box(w,-4,7,13,1);box(w,-3,3,2,3);box(w,-1,5,2,1);box(w,1,4,2,1)
+   box(ink,1,2,3,1);box(ink,3,4,2,1)
+   c.restore()
+  }
+  shoe((frame+4)%8,true)
+  shoe(frame,false)
+  c.translate(0,-bob)
+  const swing=[-7,-5,0,5,7,5,0,-5][frame]
+  function glove(x,y,far){
+    shape(ink,x-5,y-2,x-2,y-5,x+3,y-5,x+5,y-2,x+5,y+2,x+2,y+4,x-3,y+4,x-5,y+2)
+    box(far?'#afa6bc':white,x-3,y-3,6,5)
+    box(white,x+2,y-2,2,3);box('#ac9fb1',x-2,y+1,5,2)
+    box(ink,x+1,y-1,2,1)
+  }
+  glove(11-swing,37,true)
+  // Orange frame, swept flame and a single visible lens.
+  shape(ink,-6,9,-18,16,-18,38,-3,47,10,39,11,15,5,10)
+  shape(orange,-6,11,-16,17,-16,37,-3,45,8,38,9,15,5,12)
+  shape(ink,-6,15,-13,19,-13,35,-3,42,7,37,7,18)
+  const tip=[-13,-14,-16,-15,-13,-12,-11,-12][frame]
+  shape(ink,tip,1,-5,2,3,6,8,12,10,18,12,14,16,22,18,30,14,38,6,43,-4,45,-12,39,-14,27,-11,19,-9,23,-5,15,-7,8)
+  shape(orange,tip+4,3,-4,5,2,8,6,13,10,23,12,19,15,25,16,30,13,36,5,41,-4,43,-10,38,-12,29,-11,24,-9,27,-3,16,-5,8)
+  shape(gold,-6,7,0,11,4,18,2,25,8,21,14,29,12,35,3,40,-7,38,-9,31,-6,33,-1,18)
+  shape(orange,4,23,14,23,15,32,12,36,5,35)
+  shape(ink,5,30,16,29,13,34,10,34)
+  shape(white,8,31,15,30,12,33,10,33)
+  shape(ink,-11,22,6,21,7,25,-11,25)
+  shape(ink,2,21,5,19,17,19,19,21,17,28,15,29,7,29,4,27)
+  shape('#282335',5,22,16,21,15,27,8,27)
+  shape(shine?white:'#736c80',11,22,14,22,10,27,7,27)
+  box('#ffbf3c',-9,23,2,1)
+  const hand=swing-2, high=40-Math.abs(swing)
+  shape(ink,-9,31,-4,29,hand+1,high-2,hand-1,high+3,-9,37)
+  glove(hand,high,false)
+  poses.set(key,sprite)
+  return sprite
  }
- shoe(1);shoe(-1)
- c.translate(0,bob)
- function arm(sign){
+ const bob=frame>=4?1:0
+ for(const side of [-1,1]){
   c.save()
-  const handX=walking?sign*swing*38:sign*(cheer?55:13)
-  const handY=walking?-59-12*swing*swing:cheer?-102+5*lift:-60
-  const elbow=walking?sign*18:sign*(cheer?54:40)
-  const armPath='M'+sign*(walking?5:29)+' -74 Q'+elbow+' '+(cheer?-63:-38)+' '+handX+' '+handY
-  line(armPath,night,9)
-  line(armPath,'#543648',1.4)
-  c.translate(handX,handY);c.scale(sign,1)
-  if(cheer)c.rotate(-1.2)
-  if(walking)c.rotate(-.55)
-  path('M9 2 Q12 -6 5 -8 Q-1 -10 -8 -6 Q-15 -4 -11 1 Q-12 6 -7 6 Q-5 10 -1 7 Q3 9 5 5Z',grad(0,-6,2,8,'#fffef1','#fff9e8','#aaa6c8'),night,1.7)
-  line('M-7 5 Q-6 1 -3 0 M-1 7 Q0 3 2 2 M-10 0 L-6 -2','#756178',1.1)
+  c.scale(side,1)
+  shape(ink,2,40,6,40,8,56,4,56)
+  shape(ink,2,52,10,52,12,56,16,58,17,62,15,64,2,64,1,62)
+  shape(orange,3,53,9,53,11,57,15,59,15,61,3,61)
+  box(white,3,61,12,1)
+  box(white,4,55,2,5)
+  box(white,6,58,3,2)
+  box(ink,7,54,3,1)
+  box(ink,8,56,3,1)
+  box(white,11,59,4,1)
   c.restore()
  }
- if(walking)arm(1)
- c.save()
- if(walking){c.translate(0, -46);c.rotate(.095);c.scale(.78,1);c.translate(0,46)}
- const rim=grad(-35,-110,28,-43,'#ffed93','#ff941f','#ed4c09','#ffb136')
- path('M-17 -120 L-39 -107 -39 -61 0 -38 39 -61 39 -107 16 -120 18 -111 32 -103 32 -65 0 -47 -32 -65 -32 -103 -19 -111Z',rim)
- const tip=-13+4*lift-side*13
- const fire=grad(-25,-128,21,-53,'#ffcd48','#ff8611','#ff5506','#ba2717')
- path('M'+tip+' -138 C9 -133 14 -119 14 -101 Q21 -103 19 -112 C42 -85 31 -61 1 -46 C-27 -51 -42 -77 -22 -108 Q-22 -96 -17 -98 C-5 -112 -5 -124 '+tip+' -138Z',fire,ink,2.8)
- paint('M'+(tip+5)+' -134 Q9 -123 8 -101 Q4 -116 '+(tip+5)+' -134','#ffda65')
- paint('M-22 -71 Q-25 -84 -14 -94 Q-16 -87 -11 -85 Q2 -97 0 -116 Q14 -101 9 -86 Q19 -90 22 -97 Q33 -69 1 -51 Q-15 -55 -22 -71',grad(0,-105,0,-52,'#ffb21e','#ffed6e','#ff8514'))
- line('M-26 -94 Q-32 -76 -21 -67','#ffce66',2)
- c.restore()
- c.save()
- if(walking){c.translate(13,0);c.scale(.77,1)}
- path('M-14 -76 Q0 -71 14 -76 Q3 -56 -14 -76Z',cream,night,2)
- line('M-8 -72 Q1 -69 9 -73','#e7b7a1',1)
- line('M-4 -64 Q0 -62 3 -64','#a3391b',1.5)
- line(walking?'M-37 -91 L-14 -90 M-2 -90 L25 -90':'M-31 -89 Q-29 -96 0 -91 Q29 -96 31 -89',night,5)
- for(const sign of [1,-1]){
-  c.save();c.scale(sign,1)
-  if(walking&&sign===1)c.scale(.61,1)
-  if(walking&&sign===-1)c.scale(1.18,1)
-  path('M2 -91 Q8 -97 26 -93 Q27 -76 14 -77 Q3 -77 2 -91Z',grad(7,-96,18,-76,'#464464','#141327','#272035'),night,3)
-  paint('M7 -91 Q12 -93 17 -92 L11 -80 Q8 -81 7 -84Z','#ffffff35')
-  line('M5 -97 Q11 -102 18 -99',night,2.6)
-  line('M6 -92 Q12 -94 20 -93','#fff4d688',1)
+ c.translate(0,-bob)
+ for(const side of [-1,1]){
+  c.save()
+  c.scale(side,1)
+  shape(ink,6,5,20,13,20,37,0,48,0,42,15,34,15,16,6,11)
+  shape(orange,7,7,19,14,19,36,0,46,0,44,16,35,16,15,7,10)
   c.restore()
  }
- c.restore()
- if(!walking)arm(1)
- arm(-1)
+ const tip=[-7,-5,-4,-5,-7,-8,-9,-8][frame]
+ shape(ink,tip,0,tip+5,0,1,4,5,10,6,18,9,14,14,21,16,29,14,36,9,42,0,47,-10,42,-15,35,-16,27,-14,20,-10,15,-9,20,-5,14,-4,7)
+ shape(orange,tip+2,2,tip+5,2,0,6,4,12,5,22,9,17,13,24,14,31,11,37,0,45,-9,40,-14,32,-13,23,-11,20,-9,24,-4,16,-2,9)
+ shape(gold,tip+5,6,1,12,2,20,0,26,8,22,12,29,9,37,0,44,-10,38,-12,29,-7,24,-7,29,-2,20,0,14)
+ shape(orange,-6,29,6,26,9,31,4,36,-4,36)
+ // Smile, sunglasses and crossed gloves
+ shape(ink,-7,29,6,29,3,33,0,34,-4,33)
+ shape(white,-5,30,4,30,2,32,-2,32)
+ box(ink,-2,34,4,1)
+ box(ink,-15,22,30,2)
+ for(const side of [-1,1]){
+  c.save()
+  c.scale(side,1)
+  shape(ink,0,22,2,20,12,20,13,22,11,28,4,28,1,26)
+  shape('#24232c',2,22,11,22,10,26,4,26)
+  shape(shine?white:'#646572',7,22,9,22,6,26,4,26)
+  if(cheering){
+   shape(ink,6,35,12,34,19,27,22,30,14,39,6,40)
+   box(ink,16,23,7,8)
+   box(white,17,24,5,5)
+   box(ink,19,24,1,2)
+  }else{
+   shape(ink,-3,38,10,36,13,33,15,35,13,40,6,42,-3,40)
+   shape(ink,0,38,4,35,9,35,12,38,9,41,3,41)
+   shape(white,0,38,4,36,8,36,10,38,8,40,4,40)
+   box('#afacbc',6,39,1,1)
+  }
+  c.restore()
+ }
+ poses.set(key,sprite)
  return sprite
 }
+
 export function drawPenteca(c,t,walk,cheer){
- const mode=walk?'walk':cheer?'cheer':'rest'
- const frame=Math.floor(t*(walk?24:12))%16
- const transform=c.getTransform()
- const scale=Math.abs(transform.a)>2?3:1.5
- const key=mode+frame+'/'+scale
- if(!poses.has(key))poses.set(key,pose(mode,frame,scale))
- c.save()
- c.imageSmoothingEnabled=true
- c.fillStyle='#351c2644';c.beginPath();c.ellipse(0,0,32,5,0,0,2*Math.PI);c.fill()
- c.drawImage(poses.get(key),-76,-151,152,156)
- const shine=Math.max(0,1-Math.abs(t%4-3.8)*6)
- if(shine){
-  c.translate(walk?24:20,-92);c.scale(shine,shine)
-  c.fillStyle='#fffbea';c.fill(new Path2D('M0 -9 Q1 -1 8 0 Q1 1 0 9 Q-1 1 -8 0 Q-1 -1 0 -9'))
- }
- c.restore()
+ const frame=Math.floor(t*(walk?16:8))%8
+ const image=pose(frame,!!walk,!!cheer,t%4>3.75)
+ c.imageSmoothingEnabled=false
+ c.drawImage(image,-48,-134,96,136)
 }

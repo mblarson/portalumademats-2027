@@ -1,12 +1,14 @@
 import {drawPenteca} from './penteca'
+const colors={k:'#261b2b',b:'#82422b',o:'#ca6934',y:'#ffc04d',w:'#fff5ca',s:'#ffb677',r:'#bb3025',a:'#ff5126',d:'#213965',l:'#418aca',g:'#8293a6'}
+function draw(c,rows,x,y,size){
+ rows.forEach((row,j)=>[...row].forEach((v,i)=>{
+ if(colors[v]){c.fillStyle=colors[v];c.fillRect(x+i*size,y+j*size,size,size)}
+ }))
+}
 export function pilgrim(c,x,y,t,walk,dir,cheer=false){
  c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir,1)
  drawPenteca(c,t,walk,cheer)
- c.translate(0,-162+4*Math.sin(t*4))
- const pointer=new Path2D("M-14 -6 Q-18 -10 -12 -10 H12 Q18 -10 14 -6 L2 6 Q0 8 -2 6 Z")
- c.strokeStyle="#452039";c.lineWidth=4;c.stroke(pointer)
- c.fillStyle="#ffcf45";c.fill(pointer)
- c.fillStyle="#fff1a0";c.fillRect(-10,-9,20,2)
+ draw(c,['kyyyyyyyk','.kywwwyk','..kyyyk','...kyk','....k'],-24,-180+Math.round(5*Math.sin(t*4)),5)
  c.restore()
 }
 export function marker(c,x,y,done,active,open=false){

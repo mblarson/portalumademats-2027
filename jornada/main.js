@@ -1,6 +1,6 @@
 import './style.css'
 import {worlds} from './library'
-import {mapPoints,route,road,badge,weather} from './scenes'
+import {mapPoints as landscapePoints,route,road,badge,weather} from './scenes'
 import {audio,theme,chime,prefs,volumes} from './sound'
 import {journal,certificate} from './journal'
 import {ambient,marker,pilgrim} from './sprites'
@@ -33,7 +33,13 @@ if(!session){
 const {stores,explore}=session
 const games=worlds.map((world,i)=>({...journey(world,stores[i]),world}))
 let wi=0,game=games[0],state=game.state,stages=worlds[0].stages
-let {position,stops,trail,width}=route(worlds[0])
+let {position:basePosition,stops,trail,width}=route(worlds[0])
+// Keep saved travel in route units. Project only the on-screen coordinates.
+let mapHeight=941,mapPoints=landscapePoints
+function position(n){
+ const [x,y]=basePosition(n)
+ return [x,y*mapHeight/941]
+}
 let overview=false,selected=0,cross=null,zoom=1,pan=[0,0],skip=false,sceneId=0
 const earnedWorld=i=>games[i].state.rewards.includes(worlds[i].seal)
 const earnedLimit=()=>{const first=worlds.findIndex((_,i)=>!earnedWorld(i));return first<0?13:first}
@@ -70,6 +76,30 @@ let camera=position(u),event=-1,start=-100,saved=0,openOnArrival=false,celebrate
 camera[1]-=130
 const busy=()=>u!==stops[target]||t-start<1.55
 let mobile=false,density=1
+function sceneURL(id,portrait){
+ if(portrait)return import.meta.env.BASE_URL+'maps/portrait/'+(id+1)+'.webp'
+ return id?import.meta.env.BASE_URL+'maps/'+(id+1)+'.webp':import.meta.env.BASE_URL+'origens.webp'
+}
+async function decodeScene(id,portrait){
+ const img=new Image()
+ img.src=sceneURL(id,portrait)
+ try{await img.decode()}catch{
+  // Offline after rotation, reuse the orientation that was already cached.
+  img.src=sceneURL(id,!portrait)
+  await img.decode()
+ }
+ return img
+}
+function syncOrientation(){
+ const current=art,portrait=mapHeight!==941,id=overview?14:wi
+ if(current.src===new URL(sceneURL(id,portrait),location.href).href)return
+ decodeScene(id,portrait).then(img=>{
+  if(current===art&&portrait===(mapHeight!==941))art=img
+ }).catch(()=>{})
+}
+function drawScene(){
+ c.drawImage(art,0,0,1672,mapHeight)
+}
 function resize(){
  const next=!!getComputedStyle(document.body).getPropertyValue('--mobile-map')
  if(mobile!==next){zoom=1;pan=[0,0]}
@@ -77,6 +107,14 @@ function resize(){
  density=mobile?Math.min(2,devicePixelRatio||1):1
  const w=Math.round(canvas.clientWidth*density),h=Math.round(canvas.clientHeight*density)
  if(!w||!h||canvas.width===w&&canvas.height===h)return
+ const height=mobile&&innerHeight>innerWidth&&h>w*.72?Math.round(1672*h/w):941
+ if(height!==mapHeight){
+  const rotated=(height===941)!==(mapHeight===941)
+  mapHeight=height
+  mapPoints=landscapePoints.map(([x,y])=>[x,y*height/941])
+  zoom=1;pan=[0,0];cachedLimit=-1
+  if(rotated)syncOrientation()
+ }
  canvas.width=w;canvas.height=h
  c.imageSmoothingEnabled=true
 }
@@ -232,6 +270,7 @@ canvas.onpointermove=e=>canvas.style.cursor=!busy()&&hit(e)>=0?'pointer':'defaul
 const background=document.createElement('canvas')
 let backgroundArt
 function mapScale(w,h){
+ if(mapHeight!==941)return w/1672*zoom
  const scale=(mobile?Math.min(w/1672,h/941):Math.max(w/1672,h/941))*zoom
  if(scale*941<h||scale*1672<w){
   if(backgroundArt!==art||background.width!==w||background.height!==h){
@@ -283,12 +322,17 @@ function frame(now){
  if(max*s<size)return Math.round((size-max*s)/2)
  return Math.round(Math.max(size-max*s,Math.min(0,size/2-camera[i]*s)))
  }
- c.setTransform(s,0,0,s,offset(0,w,width,x),offset(1,h,941,y-130))
+ c.setTransform(s,0,0,s,offset(0,w,width,x),offset(1,h,mapHeight,y-130))
  const time=prefs.reduce?0:t
  if(!wi){
- c.drawImage(art,0,0,1672,941)
+ drawScene()
+ c.save();c.scale(1,mapHeight/941)
  ambient(c,time)
- effects(c,time,state.rewards,event,age,x,y)
+ effects(c,time,state.rewards,event,age,x,y*941/mapHeight)
+ c.restore()
+ if(mapHeight!==941){
+  road(c,position,0,14,stops[pointLimit()])
+ }else{
  if(cachedLimit!==pointLimit()){
   cachedLimit=pointLimit()
   const layer=pathLayer.getContext('2d')
@@ -296,19 +340,21 @@ function frame(now){
   trail(layer,stops[cachedLimit])
  }
  c.drawImage(pathLayer,0,0)
+ }
  }else{
  const left=-c.getTransform().e/s
  for(let j=Math.max(0,Math.floor(left/1672));j<Math.min(width/1672,Math.ceil((left+w/s)/1672));j++){
   c.save();c.translate(j*1672,0)
   if(j%2){c.translate(1672,0);c.scale(-1,1)}
-  c.drawImage(art,0,3,art.width,art.height-6,0,0,1672,941)
+  drawScene()
+  c.scale(1,mapHeight/941)
   weather(c,wi+1,time,game,j)
   c.restore()
  }
  const step=(width-354)/(stops.length-1)
  road(c,position,Math.max(0,Math.floor((left-195)/step)),Math.min(stops.length-1,Math.ceil((left+w/s)/step)),pointLimit())
  }
- const factor=mobile?Math.max(1,Math.min(1.65,0.36*density/s)):1
+ const factor=mapHeight!==941?Math.min(2.2,Math.max(1,.49*density/s)):mobile?Math.max(1,Math.min(1.65,0.36*density/s)):1
  const originX=c.getTransform().e
  stops.forEach((v,i)=>{
   const [px,py]=position(v)
@@ -391,7 +437,7 @@ function setup(){
    const s=c.getTransform().a/density
    const point=overview?mapPoints[selected]:position(u)
    pan[0]=Math.max(-point[0],Math.min((overview?1672:width)-point[0],pan[0]-dx/s))
-   pan[1]=Math.max(-point[1],Math.min(941-point[1],pan[1]-dy/s))
+   pan[1]=Math.max(-point[1],Math.min(mapHeight-point[1],pan[1]-dy/s))
   }
  })
  canvas.onpointerup=canvas.onpointercancel=e=>{touch.delete(e.pointerId);gap=0}
@@ -399,10 +445,9 @@ function setup(){
 }
 async function load(id){
  const seq=++sceneId
- const img=new Image()
- img.src=id?import.meta.env.BASE_URL+'maps/'+(id+1)+'.webp':import.meta.env.BASE_URL+'origens.webp'
+ let img
  toast.dataset.type='load';toast.textContent='Carregando…';toast.hidden=false
- try{await img.decode()}catch{
+ try{img=await decodeScene(id,mapHeight!==941)}catch{
   if(sceneId===seq){toast.hidden=true;toast.dataset.type='';cross=null;hud();alert('Mapa indisponível. Reconecte para baixar este cenário.')}
   return false
  }
@@ -410,14 +455,15 @@ async function load(id){
  art=img
  document.body.style.setProperty('--landscape','url("'+art.src+'")')
  toast.hidden=true;toast.dataset.type=''
- if(!prefs.reduce)canvas.animate([{opacity:.25,transform:'scale('+ (id===14?1.15:.9)+')'},{opacity:1,transform:'none'}],{duration:470})
+ if(!prefs.reduce&&!mobile)canvas.animate([{opacity:.25,transform:'scale('+ (id===14?1.15:.9)+')'},{opacity:1,transform:'none'}],{duration:470})
  return true
 }
 async function enter(i,stage){
  if(i>unlocked()||!await load(i))return
  overview=false;cross=null;wi=i;selected=i
+ syncOrientation()
  game=games[i];state=game.state;stages=worlds[i].stages
- ;({position,stops,width,trail}=route(worlds[i]))
+ ;({position:basePosition,stops,width,trail}=route(worlds[i]))
  u=state.position;target=index=state.target;camera=position(u);camera[1]-=130
  zoom=1;pan=[0,0];start=-100;event=-1;celebrate=paused=skip=openOnArrival=false
  $('#medal').innerHTML=badge(i);$('#medal').ariaLabel=worlds[i].seal
@@ -431,6 +477,7 @@ async function atlas(travel=false){
  if(busy()&&!overview){skip=true;start=-100;paused=false;requestAnimationFrame(()=>setTimeout(()=>atlas(travel),100));return}
  if(!await load(14))return
  overview=true;paused=false;selected=wi;zoom=1;pan=[0,0]
+ syncOrientation()
  camera=[...mapPoints[wi]]
  cross=travel?{elapsed:0}:null
  canvas.ariaLabel='Mapa dos 14 mundos'
@@ -454,11 +501,11 @@ function drawAtlas(dt){
  const offsets=focus.map((v,i)=>{
   camera[i]+=(v+pan[i]-camera[i])*(prefs.reduce?1:1-Math.exp(-dt*6))
   const size=i?h:w
-  if((i?941:1672)*s<size)return Math.round((size-(i?941:1672)*s)/2)
-  return Math.min(0,Math.max(size-(i?941:1672)*s,size/2-s*camera[i]))
+  if((i?mapHeight:1672)*s<size)return Math.round((size-(i?mapHeight:1672)*s)/2)
+  return Math.min(0,Math.max(size-(i?mapHeight:1672)*s,size/2-s*camera[i]))
  })
  c.setTransform(s,0,0,s,...offsets)
- c.drawImage(art,0,3,art.width,art.height-6,0,0,1672,941)
+ drawScene()
  const max=unlocked()
  road(c,point,0,13,max)
  mapPoints.forEach(([x,y],i)=>{
@@ -470,7 +517,7 @@ function drawAtlas(dt){
    c.restore()
   }
   if(mobile){
-   const r=Math.min(80,Math.max(50,14*density/s))
+   const r=Math.min(88,Math.max(50,17*density/s))
    c.beginPath();c.arc(x,y,r,0,2*Math.PI)
    c.fillStyle=selected===i?'#ffda78':i<=max?'#125761':'#192541'
    c.fill();c.lineWidth=7;c.strokeStyle='#fff1c5';c.stroke()
@@ -488,8 +535,11 @@ function drawAtlas(dt){
   c.fillStyle='#683720';c.fillRect(hero[0]-84,hero[1],168,20)
   c.fillStyle='#ce8647';c.fillRect(hero[0]-69,hero[1]+20,138,15)
  }
- const lift=mobile?Math.min(80,Math.max(50,14*density/s)):0
- pilgrim(c,hero[0],hero[1]-lift,prefs.reduce?0:t,!!cross,1)
+ const lift=mobile?Math.min(88,Math.max(50,17*density/s)):0
+ c.save();c.translate(hero[0],hero[1]-lift)
+ if(mapHeight!==941)c.scale(1.55,1.55)
+ pilgrim(c,0,0,prefs.reduce?0:t,!!cross,1)
+ c.restore()
  if(cross&&!mobile){
   c.setTransform(1,0,0,1,0,0)
   c.font='bold '+Math.min(28,w/16)+'px system-ui'
