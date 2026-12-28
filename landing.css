@@ -154,7 +154,7 @@
 
  #action-section .grid .action-label{z-index:1}
  #action-section h2{filter:none}
- #action-section .grid>div:active{scale:.98}
+ #action-section .grid>div>a:active{opacity:.9}
  .action-label{position:absolute;bottom:8px;left:8px;display:block;padding:5px 12px;border:1px solid var(--lime);border-radius:30px;background:var(--forest);color:var(--lime);font:700 clamp(9px,2.45vw,12px)/1 Satoshi,sans-serif;text-transform:uppercase;pointer-events:none}
  .landing .market{background:var(--forest)}
  .shop-track{position:relative;height:calc(100svh + var(--slides) * 68svh);min-height:100dvh}

@@ -66,7 +66,47 @@ function CardClip({ name, label }: { name: 'lidera' | 'games' | 'jornada'; label
   </div>;
 }
 
+// A tap may finish without a browser-generated click as scrolling settles.
+// Activate the original anchor on release, never on the start of a swipe.
+function useCardTap() {
+  const tap = React.useRef<{
+    link: HTMLAnchorElement; id: number; x: number; y: number; start: number;
+  } | null>(null);
+
+  function cancel() { tap.current = null; }
+
+  function moved(touch: React.Touch) {
+    const start = tap.current;
+    return !start || touch.identifier !== start.id ||
+      Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > 10;
+  }
+
+  return {
+    onTouchStart(event: React.TouchEvent<HTMLDivElement>) {
+      const link = (event.target as Element).closest('a');
+      if (!link || event.touches.length !== 1) return cancel();
+      const touch = event.touches[0];
+      tap.current = { link, id: touch.identifier, x: touch.clientX, y: touch.clientY, start: event.timeStamp };
+    },
+    onTouchMove(event: React.TouchEvent<HTMLDivElement>) {
+      if (event.touches.length !== 1 || moved(event.touches[0])) cancel();
+    },
+    onTouchCancel: cancel,
+    onTouchEnd(event: React.TouchEvent<HTMLDivElement>) {
+      const start = tap.current;
+      const end = event.changedTouches[0];
+      if (!start || event.touches.length || !end || moved(end) ||
+          event.timeStamp - start.start > 500 || !event.cancelable || event.defaultPrevented ||
+          document.elementFromPoint(end.clientX, end.clientY)?.closest('a') !== start.link) return cancel();
+      cancel();
+      event.preventDefault(); // Suppress the follow-up click, including for target="_blank".
+      start.link.click();
+    },
+  };
+}
+
 export const ActionSection: React.FC<ActionSectionProps> = ({ onNavigate, previewConfig, theme = 'default' }) => {
+  const cardTap = useCardTap();
   const { config: storedConfig, loading } = useSiteConfig();
   const activeConfig = previewConfig || (loading ? DEFAULT_SITE_CONFIG : storedConfig);
   const dragProps = activeConfig.ui_allowDrag ? { drag: true, dragConstraints: { top: -20, left: -20, right: 20, bottom: 20 }, whileDrag: { scale: 1.05, cursor: 'grabbing', zIndex: 100 } } : {};
@@ -116,7 +156,7 @@ export const ActionSection: React.FC<ActionSectionProps> = ({ onNavigate, previe
             </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-5 lg:gap-6 w-full max-w-5xl mx-auto">
+        <div {...cardTap} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-5 lg:gap-6 w-full max-w-5xl mx-auto">
           
           <div
             className={`order-2 md:order-1 lg:order-1 md:col-span-1 lg:col-span-1 relative bg-[#1a1a1a] rounded-[1.5rem] md:rounded-[2rem] aspect-[2.8/1] sm:aspect-[2.6/1] md:aspect-video lg:aspect-[16/10] overflow-hidden cursor-pointer border-2 border-white/10 group shadow-2xl transition-all`}
