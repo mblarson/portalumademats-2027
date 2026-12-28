@@ -155,3 +155,62 @@
 .ld-file button:disabled{opacity:.25}
 .ld-file button:last-child{color:#ffae9e}
 @media(max-width:540px){.ld-file>div{flex-wrap:wrap}.ld-file input{flex:1 0 100%}.ld-file strong{margin-right:auto}}
+
+/* Gestão / Consumo */
+.usage{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:3px;color:#f6faf7;--muted:#b0c6bb;--border:#ffffff21}
+.usage h1{font:400 clamp(42px,5vw,74px)/1.12 ThunderAnton,sans-serif;letter-spacing:-.02em;text-transform:uppercase;color:var(--lime)}
+.usage :is(p,small){color:var(--muted);font-size:13px;line-height:1.5}
+.usage p{margin-top:5px}
+.usage h3,.u-actions,.u-btn,.u-summary,.u-line,.u-meter>div,.u-form label,.u-figure{display:flex;align-items:center;gap:10px}
+.usage h3{font-size:clamp(18px,1.6vw,24px);font-weight:700;letter-spacing:-.03em}
+.u-line,.u-meter>div,.u-form label{justify-content:space-between}
+.u-line,.u-head,.u-actions{flex-wrap:wrap}
+.u-btn,.u-switch button{font-size:14px;font-weight:700;border-radius:11px;justify-content:center;padding:12px 16px;border:1px solid var(--border)}
+.u-btn.primary,.u-switch button[aria-pressed=true]{background:var(--lime);color:#0a1a0f}
+.usage button:disabled{opacity:.5}
+.u-panel,.u-form,.u-summary{background:#0d2519;border:1px solid var(--border);border-radius:20px;padding:clamp(16px,1.9vw,29px)}
+.u-summary{align-items:flex-start;gap:15px;background:#142d20;padding-block:18px;border-left:4px solid var(--accent)}
+.u-summary svg{flex:none;color:var(--accent)}
+.u-summary strong,.u-meter b{color:var(--accent)}
+.usage [data-level="0"]{--accent:#c6ff00}
+.usage [data-level="1"]{--accent:#ffdc61}
+.usage [data-level="2"]{--accent:#ff9c59}
+.usage :is([data-level="3"],[data-level="4"]){--accent:#ff848b}
+.u-badge,.usage .u-error{color:#fff;background:#a5263f;border-radius:12px;padding:3px 9px}
+.u-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr));gap:18px}
+.u-panel h3 small,.u-meter>div:first-child small{background:#ffffff0c;padding:3px 9px;border-radius:8px;font-size:12px;letter-spacing:0}
+.u-triangle{border-inline:11px solid transparent;border-bottom:20px solid white}
+.u-panel a{padding:5px;color:var(--muted)}
+.u-meter{border-top:1px solid var(--border);padding-top:15px;margin-top:15px;font-size:15px}
+.u-meter>div{flex-wrap:wrap;gap:4px}
+.u-meter>div:nth-child(3){color:var(--muted);font-size:13px}
+.u-meter>div:first-child{gap:7px}
+.u-meter .u-track{height:6px;background:#ffffff19;margin:10px 0 6px;border-radius:10px;overflow:hidden}
+.u-track i{height:100%;background:var(--accent);border-radius:inherit}
+.u-meter[data-empty=true] .u-track{background:repeating-linear-gradient(115deg,#ffffff14 0 5px,transparent 5px 8px)}
+.u-meter+p{padding-top:15px}
+.u-graph{background:linear-gradient(120deg,#143122,#0c2117)}
+.u-figure{font:400 42px ThunderAnton,sans-serif;align-items:baseline;gap:14px}
+.u-figure small{font:14px Satoshi,sans-serif}
+.u-switch{display:flex;padding:3px;border-radius:12px;background:#0004}
+.u-switch button{padding:6px 10px;border:none;font-size:13px}
+.u-bars{display:flex;height:105px;gap:clamp(2px,.5vw,8px);border-bottom:1px solid var(--border);margin:12px 0 7px;background:repeating-linear-gradient(to top,transparent 0 25px,#fff1 25px 26px)}
+.u-bars button{flex:1;display:flex;align-items:flex-end;min-width:0}
+.u-bars i{background:#abdf45;border-radius:5px 5px 0 0;width:100%}
+.u-bars button:is(:hover,[aria-pressed=true]) i{background:#22d3ee}
+.usage summary{cursor:pointer;font-weight:bold}
+.u-form fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr));gap:12px;margin-block:18px}
+.u-form legend{color:var(--lime);padding-bottom:10px}
+.u-form label{font-size:14px}
+.u-form input{max-width:41%;border:1px solid var(--border);border-radius:10px;padding:8px;background:#04160c;color:white;font-size:16px}
+@media(max-width:600px){
+ .usage,.u-columns{gap:12px}
+ .u-actions{width:100%}
+ .u-btn{flex:1;padding:11px 5px;gap:6px}
+ .u-head{gap:16px}
+ .u-summary{gap:9px}
+ .u-graph .u-line{gap:5px}
+ .u-switch button{padding:6px}
+ .u-graph h3{font-size:16px}
+ .u-figure{margin-top:9px}
+}

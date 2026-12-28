@@ -1,3 +1,5 @@
+import { UsageDashboard, useUsage } from './UsageDashboard';
+import { Gauge } from 'lucide-react';
 import {LideraAttachments, type Material} from './LideraAttachments';
 import {filePrefix,materialRequest,uploadFile} from '../lib/lideraUpload';
 import { AdminAccess, AdminLogo } from './AdminAccess';
@@ -2062,9 +2064,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = props => (
 function Workspace({onBack,onNavigate,exit}:AdminDashboardProps & {exit:()=>void}) {
   const { config, saveConfig } = useSiteConfig();
   const [draftConfig, setDraftConfig] = useState<SiteConfig>(config);
-  const [activeTab, setActiveTab] = useState<'analytics' | 'builder' | 'keepalive' | 'presence' | 'bible' | 'lidera' | 'shirt_requests'>('analytics');
+  const [activeTab, setActiveTab] = useState<'analytics' | 'usage' | 'builder' | 'keepalive' | 'presence' | 'bible' | 'lidera' | 'shirt_requests'>('analytics');
   
   const [adminView,setAdminView]=useState<'menu'|'dashboard'|'presence'|'estoque'>('menu');
+  const usage=useUsage(adminView==='dashboard');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [heroDimensions, setHeroDimensions] = useState({ width: 0, height: 0 });
 
@@ -2097,6 +2100,7 @@ function Workspace({onBack,onNavigate,exit}:AdminDashboardProps & {exit:()=>void
   if (adminView === 'estoque') return <EstoqueUmadematsAdmin onBack={() => setAdminView('menu')} />;
   const TABS = [
     { id: 'analytics', label: 'Acessos', icon: BarChart3, color: 'bg-white', textColor: 'text-black' },
+    { id: 'usage', label: 'Consumo', icon: Gauge, color: 'bg-brand-neon', textColor: 'text-black' },
     { id: 'lidera', label: 'Lidera UMADEMATS', icon: GraduationCap, color: 'bg-brand-neon', textColor: 'text-black' },
     { id: 'shirt_requests', label: 'Pedidos Camisetas', icon: ClipboardList, color: 'bg-brand-neon', textColor: 'text-black' },
     { id: 'bible', label: 'Leitura Bíblica', icon: BookOpen, color: 'bg-brand-purple', textColor: 'text-white' },
@@ -2113,15 +2117,16 @@ function Workspace({onBack,onNavigate,exit}:AdminDashboardProps & {exit:()=>void
       </header>
       <div className="adm-grid">
         <aside>
-          <button className="adm-toggle" aria-expanded={isMenuOpen} onClick={()=>setIsMenuOpen(!isMenuOpen)}>{currentTab.label}{isMenuOpen?<X/>:<Menu/>}</button>
+          <button className="adm-toggle" aria-expanded={isMenuOpen} onClick={()=>setIsMenuOpen(!isMenuOpen)}>{currentTab.label}{usage.alerts.length>0&&<b className="u-badge">{usage.alerts.length} em Consumo</b>}{isMenuOpen?<X/>:<Menu/>}</button>
           <nav className={isMenuOpen?'expanded':''}>
             {TABS.map(tab=><button key={tab.id} aria-pressed={tab.id===activeTab} onClick={()=>{
               setActiveTab(tab.id as typeof activeTab);setIsMenuOpen(false)
-            }}><tab.icon size={19}/>{tab.label}</button>)}
+            }}><tab.icon size={19}/>{tab.label}{tab.id==='usage' && usage.alerts.length>0 && <b className="u-badge">{usage.alerts.length}</b>}</button>)}
           </nav>
         </aside>
         <main key={activeTab}>
           {activeTab === 'analytics' && <AccessDashboard />}
+          {activeTab === 'usage' && <UsageDashboard state={usage}/>}
           {activeTab === 'presence' && <PresenceControl />}
           {activeTab === 'shirt_requests' && <ShirtRequestsAdmin />}
           {activeTab === 'lidera' && <LideraAdmin />}
