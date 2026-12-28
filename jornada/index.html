@@ -1,0 +1,95 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/app.webmanifest"><title>Jornada Bíblica • Origens</title>
+<link rel="preload" as="image" href="/origens.png">
+<style>
+/* Visible before the game bundle arrives. */
+#opening{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at center,#263c62,#101932 80%);color:#fff5d4;font:700 16px system-ui,sans-serif}
+#opening>div{width:min(82vw,360px)}
+#opening img{width:min(94px,19vh);image-rendering:pixelated}
+#opening h1{font:900 clamp(22px,6.5vw,32px)/1.1 system-ui,sans-serif;margin:18px 0 24px;text-shadow:0 4px #0c1327;letter-spacing:-.03em}
+#opening .track{height:22px;border:3px solid #ffdb83;background:#0b142b;padding:3px;box-shadow:0 0 0 3px #121326,0 5px #080d20;position:relative;box-sizing:border-box}
+#opening .track div{height:100%;background:linear-gradient(#b6ffe0 25%,#49e5aa 25% 75%,#1baf85 75%);transform-origin:left;transform:scaleX(0)}
+#opening .track:after{content:"";position:absolute;inset:3px;background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 2px),#10203b99 0 5%)}
+#opening .status{display:flex;justify-content:space-between;align-items:center;margin-top:13px;font-size:14px;color:#ffe3a1}
+#opening b{color:#71f6bf;font:700 18px monospace}
+#opening button{width:auto;height:auto;padding:10px 18px;background:#ffce62;color:#192541;font:bold 16px system-ui;border:0}
+#opening button[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){
+ #opening img{animation:seal-bob 1.4s steps(6) infinite alternate}
+ @keyframes seal-bob{to{transform:translateY(-7px)}}
+}
+</style>
+<body class="locked">
+<div id="opening">
+ <div>
+  <img src="/icon192.png" alt="">
+  <h1>JORNADA BÍBLICA</h1>
+  <div class="track" role="progressbar" aria-label="Carregamento da Jornada Bíblica" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><div></div></div>
+  <div class="status"><span role="status">Carregando o jogo…</span><b>0%</b></div>
+  <button hidden onclick="location.reload()">Tentar novamente</button>
+ </div>
+</div>
+<script>
+window.openingScreen=(()=>{
+ const screen=document.getElementById('opening')
+ const track=screen.querySelector('.track'),label=screen.querySelector('span'),value=screen.querySelector('b')
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
+ let current=0,target=0,frame,complete
+ function draw(){
+  current=reduce?target:Math.min(target,current+Math.max(1,Math.ceil((target-current)*.13)))
+  track.firstElementChild.style.transform='scaleX('+current/100+')'
+  track.setAttribute('aria-valuenow',current)
+  value.textContent=current+'%'
+  if(current<target)frame=requestAnimationFrame(draw)
+  else if(current===100)setTimeout(complete,160)
+ }
+ function advance(percent,text){
+  label.textContent=text
+  target=percent
+  cancelAnimationFrame(frame)
+  frame=requestAnimationFrame(draw)
+ }
+ function problem(){
+  label.textContent='Demora ao carregar. Confira sua conexão.'
+  screen.querySelector('button').hidden=false
+ }
+ const timeout=setTimeout(problem,20000)
+ return {advance,problem,async finish(){
+  if(!screen.isConnected)return
+  clearTimeout(timeout)
+  await new Promise(resolve=>{complete=resolve;advance(100,'Tudo pronto!')})
+  screen.remove()
+ }}
+})()
+</script>
+<canvas aria-label="Mapa de Origens"></canvas>
+<header id="player" role="button" tabindex="0" aria-label="Conta do jogador"><svg viewBox="0 0 22 18" width="46" fill="#e69638"><path d="M0 3h22v13h-9v2H9v-2H0z"/><path fill="#fff3bf" d="M2 1h6v1h2v12H8v-1H2zM20 1h-6v1h-2v12h2v-1h6z"/><path stroke="#ba7339" d="M6 3v7M4 5h4M14 5h4m-4 3h4"/></svg><div><small id="worldNo">MUNDO 01</small><span id="region">Origens</span> <span id="total"></span></div></header><button id="accountTab" aria-label="Abrir conta">Conta</button><output id="warning" hidden>Sem acesso ao salvamento local</output>
+<nav><button id="pause" aria-label="Pausar"></button><button id="medal" hidden aria-label="Selo das Origens"></button><button id="reset" aria-label="Voltar ao início" title="Voltar ao início sem apagar leituras"><svg viewBox="0 0 16 16"><path d="M2 1v6h6L6 5h5v1h1v5h-1v1H5v-2H2v3h2v2h8v-2h2V5h-2V3H5z"/></svg></button></nav>
+<footer><button id="prev" aria-label="Voltar"><svg viewBox="0 0 16 16"><path d="M12 1L4 8l8 7z"/></svg></button><button id="read"><small id="ref"></small><strong></strong><section></section><span id="advanceHint"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path fill="currentColor" d="M6 0h2v2h2v2h2v2h2v2h-4V6H8v8H6V6H4v2H0V6h2V4h2V2h2z"/></svg>Clique aqui para avançar</span></button><button id="next" aria-label="Avançar"><svg viewBox="0 0 16 16"><path d="M4 1l8 7-8 7z"/></svg></button></footer>
+<dialog id="panel" aria-labelledby="title"><button id="close" aria-label="Fechar">×</button><small id="reference"></small><h2 id="title"></h2><p id="context"></p><div class="meter"><span></span></div><div id="summary"></div><div id="checks"></div><button class="gold" id="finish">Finalizar etapa</button></dialog>
+<dialog id="award"><small>MUNDO 01 CONCLUÍDO</small><div id="badge"></div><h2>Selo das Origens</h2><p>Você concluiu Gênesis 1–11 e conquistou seu primeiro selo!</p><small>PRÓXIMO MUNDO</small><h3>A Terra da Promessa</h3><button class="gold" id="back">Voltar ao mapa</button></dialog><aside hidden role="status"></aside>
+<dialog id="account" aria-labelledby="identity">
+<button hidden id="dismiss" aria-label="Fechar conta">×</button>
+<small>JORNADA BÍBLICA</small><div class="welcomeBrand"><span class="brand">UMADEMATS</span><p class="motto">A Bíblia do início ao fim.</p></div>
+<h2 id="identity">Boas-vindas, peregrino!</h2>
+<p id="connection" role="status">Recuperando sessão…</p>
+<button class="gold" id="login" hidden>Entrar com Google</button>
+<button class="gold" id="import" hidden>Combinar progresso de visitante</button>
+<button class="gold" id="refresh" hidden>Sincronizar agora</button>
+<button class="gold" id="help" hidden>Como jogar</button>
+<button class="gold" id="logout" hidden>Sair desta conta</button>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+<small id="step">COMO JOGAR • 1 DE 2</small>
+<h2 id="guideTitle">Toque no tema</h2>
+<div id="guideStart">
+<p>Na parte de baixo da tela, toque no <b>nome do tema</b>, entre as duas setas. Ele abre a lista de capítulos.</p>
+<div class="sample" aria-hidden="true">O princípio de tudo</div>
+</div>
+<div id="guideEnd" hidden>
+<p>Leia na sua Bíblia os capítulos indicados. Para <b>dar o check</b>, toque no quadradinho ao lado de cada capítulo que terminou de ler.</p>
+<p>Depois de marcar todos, toque em <b>Finalizar etapa</b>. O peregrino seguirá sozinho pelo caminho.</p>
+</div>
+<button class="gold" id="guideNext">Próximo</button>
+<button id="skipGuide">Pular tutorial</button>
+</dialog>
+<div id="tools"><button id="menu">Diário</button><button id="atlas">Mapa</button><button id="center" aria-label="Centralizar">◎</button><button id="skip" hidden>Pular</button></div><dialog id="book"></dialog><dialog id="home"><small>66 LIVROS • 14 MUNDOS</small><h1>JORNADA<br>BÍBLICA</h1><span class="brand">UMADEMATS</span><p class="motto">A Bíblia do início ao fim.</p><button class="gold" id="begin">Começar jornada</button><button class="gold" id="explore">Ver mapa geral</button></dialog><script type=module src="/main.js"></script>

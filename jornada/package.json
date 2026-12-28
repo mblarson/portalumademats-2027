@@ -1,0 +1,13 @@
+{
+  "name": "jornada-portal-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test *.test.js",
+    "test:login": "node auth.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "@electric-sql/pglite": "^0.6.4"
+  }
+}

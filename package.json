@@ -4,11 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "next dev --webpack",
-    "build": "next build --webpack",
+    "build:jornada": "vite build jornada --outDir ../public/jornadabiblica --emptyOutDir",
+    "dev": "npm run build:jornada && next dev --webpack",
+    "build": "npm run build:jornada && next build --webpack",
     "preview": "next start",
     "lint": "tsc --noEmit",
-    "build:next": "next build --webpack",
+    "build:next": "npm run build:jornada && next build --webpack",
     "start": "next start"
   },
   "dependencies": {

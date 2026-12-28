@@ -44,3 +44,15 @@ Use os mesmos comandos do portal (`npm run dev` ou `npm run build` e `npm start`
   que podem entrar no top 10. O servidor valida os campos e a nota de corte,
   mas a pontuação é calculada no navegador.
 - Sem conexão, o recorde é local e as partidas offline não são sincronizadas.
+
+## Jornada Bíblica integrada · v1.22
+
+Os dois atalhos abrem `/jornadabiblica`. O código em `jornada/` veio do commit `ae50584` de mblarson/JORNADABIBLICA. O portal gera `public/jornadabiblica/` antes de iniciar o Next ou compilar para produção. Após editar o jogo durante o desenvolvimento, rode `npm run build:jornada` e atualize a página.
+
+O jogo mantém o projeto Supabase, o usuário Google, as tabelas `jb_profiles` e `jb_worlds` e os identificadores originais de capítulos. A sessão PKCE é separada do Lidera. O retorno autorizado em `/lideraumademats` encaminha a resposta à Jornada quando há um login do jogo pendente na mesma aba. A configuração do navegador usa somente a chave publicável, com acesso protegido por RLS.
+
+O endereço antigo tem armazenamento local próprio. Para transferir leituras pendentes, abra o jogo antigo no dispositivo original com internet, entre com a mesma conta, importe as leituras locais se necessário e aguarde “Sincronizado”. Depois entre no portal com essa conta.
+
+Para validar, rode `npm ci --prefix jornada` e `npm test --prefix jornada`. Com o portal rodando em localhost:3000 e Chromium instalado em /usr/bin/chromium, rode `npm run test:login --prefix jornada` (ou defina TEST_ORIGIN para outra porta). O teste simula a autenticação e o banco. Os scripts SQL da Jornada são usados no banco temporário dos testes. Não reaplique migrações em produção.
+
+Para reverter esta integração, reimplante a tag `v1.21.4` do portal. O banco permanece o mesmo.

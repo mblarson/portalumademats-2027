@@ -154,7 +154,7 @@ export const ActionSection: React.FC<ActionSectionProps> = ({ onNavigate, previe
             style={{ willChange: 'transform' }}
           >
               <a
-                href="https://jornadabiblica-ashen.vercel.app/#"
+                href="/jornadabiblica"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Jornada Bíblica (abre em nova aba)"

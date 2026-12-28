@@ -116,6 +116,7 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     setNotice('');
     try {
       localStorage.removeItem('return_to_bible');
+      sessionStorage.removeItem('jb-oauth-start');
       localStorage.setItem('return_to_lidera', 'true');
       const {data,error} = await supabase.auth.signInWithOAuth({
         provider:'google',

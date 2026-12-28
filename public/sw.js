@@ -10,7 +10,7 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.mode !== 'navigate' || request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || /^\/(api|games|_next)(\/|$)/.test(url.pathname)) return;
+  if (url.origin !== self.location.origin || /^\/(api|games|jornadabiblica|_next)(\/|$)/.test(url.pathname)) return;
   event.respondWith(fetch(request).catch(() => new Response(offline, {
     status: 503, headers: {'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}
   })));

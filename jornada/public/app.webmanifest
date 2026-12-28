@@ -1,0 +1,22 @@
+{
+  "name": "Jornada Bíblica",
+  "short_name": "Jornada",
+  "lang": "pt-BR",
+  "display": "standalone",
+  "background_color": "#192541",
+  "theme_color": "#192541",
+  "start_url": "/jornadabiblica",
+  "icons": [
+    {
+      "src": "/jornadabiblica/icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/jornadabiblica/icon192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ],
+  "scope": "/jornadabiblica"
+}

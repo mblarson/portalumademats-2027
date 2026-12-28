@@ -33,7 +33,7 @@ export function JourneySection() {
           ))}
         </h2>
         <p>Leia a Bíblia em ordem cronológica e acumule selos</p>
-        <a href="https://jornadabiblica-ashen.vercel.app/#" target="_blank" rel="noopener noreferrer">
+        <a href="/jornadabiblica" target="_blank" rel="noopener noreferrer">
           <svg viewBox="0 0 10 12" width="18" aria-hidden="true"><path fill="currentColor" d="M0 0h2v1h2v1h2v2h2v1h2v2H8v1H6v2H4v1H2v1H0z"/></svg>
           Começar jornada
         </a>

@@ -2,7 +2,22 @@ import {useEffect} from 'react'
 import {prepareMobileCover} from '../lib/mobileCover'
 import dynamic from 'next/dynamic'
 import Head from 'next/head'
-const Portal = dynamic(()=>import('../App'),{ssr:false})
+// Reuse the portal's registered OAuth callback before its Supabase client
+// can consume a code issued for the game's separate PKCE session.
+const Portal = dynamic(async()=>{
+  if (['/lideraumademats','/'].includes(location.pathname) &&
+      (new URLSearchParams(location.search).has('code') || new URLSearchParams(location.search).has('error'))) {
+    try {
+      const started=Number(sessionStorage.getItem('jb-oauth-start'))
+      sessionStorage.removeItem('jb-oauth-start')
+      if (started && Date.now()-started<30*60*1000 && localStorage.getItem('jb-portal-auth-code-verifier')) {
+        location.replace('/jornadabiblica'+location.search+location.hash)
+        return ()=>null
+      }
+    } catch { /* Storage disabled. Let the portal handle its own callback. */ }
+  }
+  return import('../App')
+},{ssr:false})
 const description = 'Portal oficial da UMADEMATS 2027 • Jubileu de Ouro. Acesse o Lidera, a Jornada Bíblica, os jogos e a loja.'
 const shareImage = `https://${process.env.PORTAL_PUBLIC_HOST}/umademats-whatsapp.png`
 
