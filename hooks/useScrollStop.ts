@@ -21,6 +21,7 @@ export function useScrollStop(track: RefObject<HTMLElement | null>, fraction: nu
     }
     function begin(from = window.scrollY) {
       reset();
+      if (window.matchMedia('(min-width: 768px)').matches) return;
       lastY = from;
       const distance = root.offsetHeight - stage.offsetHeight;
       if (distance <= 0 || getComputedStyle(stage).position !== 'sticky') return;

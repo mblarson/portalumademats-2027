@@ -27,21 +27,22 @@ interface StoreSectionProps {
 
 export const StoreSection: React.FC<StoreSectionProps> = () => {
   const [nearby, setNearby] = React.useState(false);
+  const [loop, setLoop] = React.useState(false);
   const track = React.useRef<HTMLDivElement>(null);
   useScrollStop(track, .94);
   React.useLayoutEffect(() => {
     const root = track.current!;
     const stage = root.firstElementChild as HTMLElement;
     const deck = root.querySelector<HTMLElement>('.shop-products')!;
-    const cards = Array.from(deck.querySelectorAll('figure'));
+    const cards = Array.from(deck.querySelectorAll<HTMLElement>('figure:not([aria-hidden])'));
     const desktop = matchMedia('(min-width: 768px)');
-    const staticLayout = matchMedia('(prefers-reduced-motion: reduce), (max-height: 480px)');
+    const staticLayout = matchMedia('(prefers-reduced-motion: reduce), (max-width: 767px) and (max-height: 480px)');
     let frame = 0, distance = 0, travel = 0, lastPosition = -1;
 
     // Only the artwork follows the scroll. The browser owns momentum and direction.
     function render() {
       frame = 0;
-      if (!distance || staticLayout.matches) return;
+      if (desktop.matches || !distance || staticLayout.matches) return;
       const progress = Math.min(1, Math.max(0, -root.getBoundingClientRect().top / distance));
       // Brief resting points at each product, with equal travel in both directions.
       const step = progress * (cards.length - 1);
@@ -50,10 +51,6 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
       const position = index + t * t * (3 - 2 * t);
       if (position === lastPosition) return;
       lastPosition = position;
-      if (desktop.matches) {
-        deck.style.transform = `translate3d(${-travel * position / (cards.length - 1)}px,0,0)`;
-        return;
-      }
       cards.forEach((card, i) => {
         const delta = i - position;
         const rise = Math.min(1, Math.max(0, delta));
@@ -64,18 +61,18 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
     }
 
     function schedule() {
-      if (!frame) frame = requestAnimationFrame(render);
+      if (!desktop.matches && !frame) frame = requestAnimationFrame(render);
     }
 
     function measure() {
       cancelAnimationFrame(frame);
       lastPosition = -1;
-      deck.style.transform = '';
+      frame = 0;
+      setLoop(desktop.matches && !staticLayout.matches);
       cards.forEach(card => card.style.transform = '');
+      if (desktop.matches) return;
       distance = Math.max(0, root.offsetHeight - stage.offsetHeight);
-      travel = desktop.matches
-        ? Math.max(0, deck.scrollWidth - stage.clientWidth)
-        : stage.offsetHeight - deck.offsetTop + deck.offsetWidth * .16;
+      travel = stage.offsetHeight - deck.offsetTop + deck.offsetWidth * .16;
       render();
     }
 
@@ -83,6 +80,7 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
     observer.observe(root);
     observer.observe(stage);
     observer.observe(deck);
+    desktop.addEventListener('change', measure);
     staticLayout.addEventListener('change', measure);
     const flight = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
@@ -115,6 +113,7 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
       flight.disconnect();
       preload.disconnect();
       visibility.disconnect();
+      desktop.removeEventListener('change', measure);
       staticLayout.removeEventListener('change', measure);
       window.removeEventListener('scroll', schedule);
     };
@@ -131,7 +130,8 @@ export const StoreSection: React.FC<StoreSectionProps> = () => {
       <ShopWave />
       <Declaration shop />
       <div className="shop-products shop-deck shop-belt">
-        {PRODUCTS.map(product => <figure key={product.id} className="wide-product">
+        {(loop ? [...PRODUCTS, ...PRODUCTS] : PRODUCTS).map((product, i) =>
+          <figure key={i} aria-hidden={i >= PRODUCTS.length || undefined} className="wide-product">
           {nearby && <ProductImage product={product} />}
           <figcaption>{product.name}</figcaption>
         </figure>)}

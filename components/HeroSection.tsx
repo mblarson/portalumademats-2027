@@ -275,7 +275,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
     }));
   };
 
-  const [slides, setSlides] = useState<HeroSlide[]>(() => {
+  const [configuredSlides, setSlides] = useState<HeroSlide[]>(() => {
     if (initialSlides && initialSlides.length > 0 && !isMockSlidesList(initialSlides)) {
       return normalizeSlides(initialSlides);
     }
@@ -394,6 +394,19 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
       isMounted = false;
     };
   }, []);
+
+  // A single published photo still gets a desktop carousel. A full CMS
+  // sequence always takes precedence. Keep the mobile video independent.
+  const slides = React.useMemo(() => {
+    if (mobileCover || previewConfig || initialSlides || configuredSlides.length > 1 ||
+        (loading && !configuredSlides.length)) return configuredSlides;
+    const photos = configuredSlides.length ? [2, 3] : [1, 2, 3];
+    return [...configuredSlides, ...photos.map((n): HeroSlide => ({
+      id: 'encontro-' + n, title: '', subtitle: '', link: '',
+      image_desktop_url: '/encontro-' + n + '.webp', image_mobile_url: '',
+      use_mobile_image: false, order: n, is_active: true,
+    }))];
+  }, [mobileCover, previewConfig, initialSlides, configuredSlides, loading]);
 
   // Timer do Slider
   useEffect(() => {
@@ -569,7 +582,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
                       {/* DESKTOP (telas a partir de md / 768px): versão horizontal em fullscreen absoluto sem distorção */}
                       <div className="hidden md:block w-full h-full absolute inset-0 overflow-hidden">
                         <img 
-                          src={currentSlide.url_base64_horizontal || currentSlide.url_base64 || getDirectDriveUrl(currentSlide.image_desktop_url)} 
+                          src={getDirectDriveUrl(currentSlide.url_base64_horizontal || currentSlide.url_base64 || currentSlide.image_desktop_url)}
+                          style={currentSlide.id.startsWith('encontro-') ? { objectPosition: '50% 29%' } : undefined}
                           alt={currentSlide.title} 
                           className="w-full h-full object-cover object-center absolute inset-0"
                           loading="eager"
