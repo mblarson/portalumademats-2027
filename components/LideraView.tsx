@@ -78,6 +78,15 @@ function Register({onSave, saving, notice}: Props) {
 export function LideraView(props: Props) {
   const {stage, onBack, onLogout, onLogin, connecting, notice} = props;
   const logged = stage === 'register' || stage === 'library';
+  // During the opaque part of the intro, a returning member can skip
+  // downloading the login mosaic. Keep the backdrop for slow verifications.
+  const [showCheckingArt, setShowCheckingArt] = useState(() =>
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    if (stage !== 'checking' || showCheckingArt) return;
+    const timer = window.setTimeout(() => setShowCheckingArt(true), 500);
+    return () => window.clearTimeout(timer);
+  }, [stage, showCheckingArt]);
   const [opening, setOpening] = useState(true);
   useEffect(() => {
     const timer = window.setTimeout(() => setOpening(false), 1750);
@@ -86,7 +95,7 @@ export function LideraView(props: Props) {
   return <div className={'lidera ld-'+stage}>
     {opening && <div className="ld-opening" aria-hidden="true"><Brand/><i/></div>}
     {stage === 'library' ? <Catalog {...props}/> : <>
-      <Backdrop/>
+      {(stage !== 'checking' || showCheckingArt || !opening) && <Backdrop/>}
       <nav className="ld-nav">
         <button onClick={onBack} aria-label="Voltar ao portal UMADEMATS"><Brand/></button>
         <button className="ld-exit" onClick={logged ? onLogout : onBack}>

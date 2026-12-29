@@ -16,6 +16,7 @@ const Portal = dynamic(async()=>{
       }
     } catch { /* Storage disabled. Let the portal handle its own callback. */ }
   }
+  if (/^\/lidera(?:umademats)?\/?$/.test(location.pathname)) return import('../components/LideraEntry')
   return import('../App')
 },{ssr:false})
 const description = 'Portal oficial da UMADEMATS 2027 • Jubileu de Ouro. Acesse o Lidera, a Jornada Bíblica, os jogos e a loja.'

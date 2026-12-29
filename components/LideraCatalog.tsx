@@ -8,14 +8,14 @@ const art = [hero, '/lidera/1.webp', '/lidera/2.webp', '/lidera/3.webp', '/encon
 export function Brand() {
   return <span className="ld-brand">LIDERA</span>;
 }
-export function Backdrop() {
+export const Backdrop = React.memo(function Backdrop() {
   return <div className="ld-back" aria-hidden="true"><div>{Array.from({length:36},(_,i)=>
-    <img key={i} src={art[(i*3+Math.floor(i/6))%art.length]} alt=""/>)}</div></div>;
-}
+    <img key={i} src={art[(i*3+Math.floor(i/6))%art.length]} alt="" decoding="async"/>)}</div></div>;
+});
 
 function ImageArt({item,index}: {item:Orientation;index:number}) {
   const [failed,setFailed] = useState(false);
-  return <img className="ld-image" alt="" src={(!failed && item.cover_url) || art[index%art.length]} onError={()=>setFailed(true)}/>;
+  return <img className="ld-image" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" alt="" src={(!failed && item.cover_url) || art[index%art.length]} onError={()=>setFailed(true)}/>;
 }
 
 type Lesson = {name:string;link:string;text?:string};

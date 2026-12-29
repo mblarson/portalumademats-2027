@@ -83,21 +83,29 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           return;
         }
       }
-      const { data: { user: validatedUser }, error: authError } = await supabase.auth.getUser();
-
-      if (authError || !validatedUser || !(validatedUser.app_metadata?.provider === 'google' || validatedUser.app_metadata?.providers?.includes('google'))) {
+      const {data:{session}} = await supabase.auth.getSession();
+      if (!session) {
         if (callback) setNotice('Sessão inválida. Entre novamente com o Google.');
         setUser(null);
         setProfile(null);
         return;
       }
 
-      const { data: profileData, error } = await supabase
-        .from('lidera_logins')
-        .select('*')
-        .eq('user_id', validatedUser.id)
-        .maybeSingle();
-
+      // RLS limits this read to the caller. Never use the result before getUser
+      // validates the account and confirms the same ID as the session.
+      const id = session.user.id;
+      const [{data:{user:validatedUser},error:authError}, {data:profileData,error}] = await Promise.all([
+        supabase.auth.getUser(),
+        supabase.from('lidera_logins').select('tipo_localidade,setor,congregacao,cidade')
+          .eq('user_id',id).maybeSingle()
+      ]);
+      if (authError || !validatedUser || validatedUser.id !== id ||
+          !(validatedUser.app_metadata?.provider === 'google' || validatedUser.app_metadata?.providers?.includes('google'))) {
+        if (callback) setNotice('Sessão inválida. Entre novamente com o Google.');
+        setUser(null);
+        setProfile(null);
+        return;
+      }
       if (error) throw error;
       setUser(validatedUser);
       setProfile(profileData);
