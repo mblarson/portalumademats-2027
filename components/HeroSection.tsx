@@ -293,7 +293,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
     return () => window.removeEventListener('keydown', dismiss);
   }, [mobileCover, isMenuOpen]);
   const [showPhotosInfoModal, setShowPhotosInfoModal] = useState(false);
-  const [loading, setLoading] = useState(!initialSlides || initialSlides.length === 0 || isMockSlidesList(initialSlides));
+  const [mobileFallback, setMobileFallback] = useState<HeroSlide[]>([]);
 
   const isCopa = theme === 'copa';
   const accentColor = isCopa ? '#ffdf00' : activeConfig.hero_accentColor;
@@ -330,7 +330,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
     if (initialSlides && initialSlides.length > 0 && !isMockSlidesList(initialSlides)) {
       console.log('[HeroSection] Recebidos slides reais via initialSlides prop:', initialSlides.length);
       setSlides(normalizeSlides(initialSlides));
-      setLoading(false);
     }
   }, [initialSlides]);
 
@@ -366,25 +365,19 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
           // PRIORIDADE 1: Se o banco possui slides cadastrados pelo Admin, atualiza imediatamente e ignora qualquer mock
           const normalized = normalizeSlides(data);
           setSlides(normalized);
-          setLoading(false);
         } else if (Array.isArray(data) && data.length === 0) {
           // PRIORIDADE 2: APENAS se o banco explicitamente retornar um array vazio (nenhum slide cadastrado)
           console.log('[HeroSection] Nenhum slide cadastrado no banco. Aplicando slides estáticos de contingência.');
-          setSlides([
+          setMobileFallback([
             { id: '1', title: 'FOTOS DO CONGRESSO', subtitle: 'CLIQUE AQUI', link: 'https://drive.google.com/drive/folders/1-ii9LgbBjl57vvVWYob2qZxrw0sBqMLa?usp=sharing', url_base64: '', url_base64_horizontal: '', image_desktop_url: '', image_mobile_url: '', use_mobile_image: false, order: 0, is_active: true },
             { id: '2', title: 'UMADE', subtitle: 'MATS', link: '', url_base64: '', url_base64_horizontal: '', image_desktop_url: '', image_mobile_url: '', use_mobile_image: false, order: 1, is_active: true },
             { id: '3', title: 'LIDERA', subtitle: 'UMADEMATS', link: '/lidera', url_base64: '', url_base64_horizontal: '', image_desktop_url: '', image_mobile_url: '', use_mobile_image: false, order: 2, is_active: true },
             { id: '4', title: 'JOGUE AGORA', subtitle: '"AS AVENTURAS DE PENTECA"', link: '', url_base64: '', url_base64_horizontal: '', image_desktop_url: '', image_mobile_url: '', use_mobile_image: false, order: 3, is_active: true },
             { id: '5', title: 'LEIA A BÍBLIA', subtitle: 'JUNTO COM A UMADEMATS', link: '/bible', url_base64: '', url_base64_horizontal: '', image_desktop_url: '', image_mobile_url: '', use_mobile_image: false, order: 4, is_active: true },
           ]);
-          setLoading(false);
         }
       } catch (e) {
         console.error('[HeroSection] Exceção durante a requisição de slides:', e);
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
       }
     };
 
@@ -395,18 +388,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
     };
   }, []);
 
-  // A single published photo still gets a desktop carousel. A full CMS
-  // sequence always takes precedence. Keep the mobile video independent.
-  const slides = React.useMemo(() => {
-    if (mobileCover || previewConfig || initialSlides || configuredSlides.length > 1 ||
-        (loading && !configuredSlides.length)) return configuredSlides;
-    const photos = configuredSlides.length ? [2, 3] : [1, 2, 3];
-    return [...configuredSlides, ...photos.map((n): HeroSlide => ({
-      id: 'encontro-' + n, title: '', subtitle: '', link: '',
-      image_desktop_url: '/encontro-' + n + '.webp', image_mobile_url: '',
-      use_mobile_image: false, order: n, is_active: true,
-    }))];
-  }, [mobileCover, previewConfig, initialSlides, configuredSlides, loading]);
+  const slides = mobileCover && !configuredSlides.length ? mobileFallback : configuredSlides;
+  const canSlide = mobileCover || slides.length > 1;
 
   // Timer do Slider
   useEffect(() => {
@@ -530,7 +513,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
       </div>
 
       {/* Container fix: always render the section to prevent layout jumping */}
-      {!currentSlide && !mobileCover && <img src="/congresso-mobile.webp" alt="" className="absolute inset-0 w-full h-full object-cover" />}
       {!currentSlide?.title?.trim() && (
         <h1 className="cover-title">
           <span>Nós{mobileCover ? <br /> : " "}somos da<br /><HeroName /></span>
@@ -565,7 +547,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
                exit={{ opacity: 0 }}
                transition={{ duration: 0.35, ease: "easeInOut" }}
                className="backdrop-photo absolute inset-0 z-0 bg-black"
-               style={{ willChange: "opacity" }}
+               style={{ willChange: "opacity", animation: canSlide ? undefined : "none" }}
             >
               {(currentSlide.url_base64 || currentSlide.url_base64_horizontal || currentSlide.image_desktop_url) ? (
                 <>
@@ -583,7 +565,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
                       <div className="hidden md:block w-full h-full absolute inset-0 overflow-hidden">
                         <img 
                           src={getDirectDriveUrl(currentSlide.url_base64_horizontal || currentSlide.url_base64 || currentSlide.image_desktop_url)}
-                          style={currentSlide.id.startsWith('encontro-') ? { objectPosition: '50% 29%' } : undefined}
+                          style={canSlide ? undefined : { animation: 'none' }}
                           alt={currentSlide.title} 
                           className="w-full h-full object-cover object-center absolute inset-0"
                           loading="eager"
@@ -625,7 +607,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
               animate="center"
               exit="exit"
               transition={{ x: { type: "tween", duration: 0.35, ease: "easeInOut" }, opacity: { duration: 0.25 } }}
-              drag="x"
+              drag={canSlide ? "x" : false}
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={0.2}
               onDragStart={() => setIsDraggingSlider(true)}
@@ -679,7 +661,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
           </AnimatePresence>
 
           {/* Progress Bars */}
-          <div className="timeline absolute bottom-[120px] left-1/2 -translate-x-1/2 z-[100] flex gap-2 w-full max-w-[200px] px-4">
+          {canSlide && <div className="timeline absolute bottom-[120px] left-1/2 -translate-x-1/2 z-[100] flex gap-2 w-full max-w-[200px] px-4">
             {slides.map((_, i) => (
               <div key={i} className="flex-1 h-1 bg-white/20 rounded-full overflow-hidden">
                 {i === currentIndex && (
@@ -692,7 +674,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
                 )}
               </div>
             ))}
-          </div>
+          </div>}
         </>
       )}
 
