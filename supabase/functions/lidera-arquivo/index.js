@@ -9,17 +9,7 @@ function reply(status,data={}){return Response.json(data,{status,headers})}
 
 Deno.serve(async req=>{
  try {
-  // Same visibility as the catalog. Drafts and unlinked files have no public route.
-  if(req.method==='GET'){
-   const path=new URL(req.url).searchParams.get('file')||''
-   if(!valid.test(path))return reply(404)
-   const {data,error}=await db.from('lidera_materials').select('id,lidera_orientations!inner(is_published)')
-    .eq('link',prefix+path).eq('lidera_orientations.is_published',true).limit(1)
-   if(error||!data.length)return reply(404)
-   const signed=await bucket.createSignedUrl(path,3600)
-   if(!signed.data)return reply(404)
-   return new Response(null,{status:302,headers:{...headers,Location:signed.data.signedUrl}})
-  }
+  // Student downloads now require a temporary URL from lidera-catalogo.
   if(req.method!=='POST')return reply(405)
   const {credential,extension,bytes,remove,preview}=await req.json()
   if(typeof credential!=='string'||!/^[a-f0-9]{64}$/.test(credential))return reply(401)
