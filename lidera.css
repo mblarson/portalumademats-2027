@@ -162,8 +162,9 @@ div.ld-back:after{content:'';position:absolute;inset:0;background:radial-gradien
  .ld-row>div:first-child button{padding:4px 0 4px 8px}
  .ld-row>div:first-child button svg{width:20px}
  .ld-rail{gap:14px;padding-block:10px 23px}
- .ld-poster{width:clamp(128px,36vw,190px);padding-left:19px}
- .ld-poster b{font-size:18px}
+ .ld-poster{width:min(63vw,310px);padding-left:0}
+ .ld-poster span{aspect-ratio:16/9;padding:7% 5% 6% 23%}
+ .ld-poster b{font-size:18px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
  .ld-poster em{font-size:57px;-webkit-text-stroke:1.4px white}
  .ld-wide{width:min(63vw,310px);padding:12px}
  .ld-wide b{font-size:16px}
