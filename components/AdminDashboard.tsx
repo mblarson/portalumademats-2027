@@ -999,6 +999,8 @@ const KeepaliveAdmin: React.FC = () => {
 // --- LIDERA ADMIN COMPONENTS ---
 const LideraAdmin: React.FC = () => {
     const [activeSubTab, setActiveSubTab] = useState<'data' | 'orientations'>('data');
+    const [reordering, setReordering] = useState(false);
+    const [orderNotice, setOrderNotice] = useState('');
     const [orientations, setOrientations] = useState<any[]>([]);
     const [editingOrientation, setEditingOrientation] = useState<any | null>(null);
     const [loading, setLoading] = useState(true);
@@ -1069,10 +1071,31 @@ const LideraAdmin: React.FC = () => {
     const fetchOrientations = async () => {
         setLoading(true);
         try {
-            const { data } = await supabase.from('lidera_orientations').select('*').order('created_at', { ascending: false });
+            const { data } = await supabase.from('lidera_orientations').select('*')
+                .order('display_order', {ascending:true, nullsFirst:false})
+                .order('created_at', {ascending:false}).order('id');
             if (data) setOrientations(data);
         } catch (e) { console.error("Erro ao carregar orientações:", e); }
         finally { setLoading(false); }
+    };
+
+    const moveCourse = async (index:number, delta:number) => {
+        const target=index+delta;
+        if (loading || reordering || !orientations[target]) return;
+        const next=[...orientations];
+        [next[index],next[target]]=[next[target],next[index]];
+        setReordering(true);
+        setOrderNotice('Salvando ordem…');
+        try {
+            await materialRequest({previous:orientations.map(o=>o.id), order:next.map(o=>o.id)});
+            setOrientations(next);
+            setOrderNotice('Ordem salva.');
+        } catch (error) {
+            setOrderNotice(error instanceof Error ? error.message : 'Erro ao salvar a ordem.');
+            await fetchOrientations();
+        } finally {
+            setReordering(false);
+        }
     };
 
     const fetchLeaders = async () => {
@@ -1342,16 +1365,30 @@ const LideraAdmin: React.FC = () => {
                         </div>
                     ) : (
                         <>
-                            <div className="flex justify-end mb-4"><button onClick={handleNew} className="bg-brand-neon text-black px-6 py-2 rounded-xl font-bold uppercase text-xs flex items-center gap-2 hover:scale-105 transition-all"><Plus size={16} /> Nova Orientação</button></div>
+                            <div className="flex justify-end mb-4"><button onClick={handleNew} disabled={reordering} className="bg-brand-neon text-black px-6 py-2 rounded-xl font-bold uppercase text-xs flex items-center gap-2 hover:scale-105 transition-all"><Plus size={16} /> Nova Orientação</button></div>
+                            <p role="status" className="mb-3 text-sm text-white/70">
+                                {orderNotice || 'Use as setas para ordenar os cursos. A ordem é salva automaticamente.'}
+                            </p>
                             <div className="grid grid-cols-1 gap-3">
-                                {orientations.map((ori) => (
-                                    <button key={ori.id} onClick={() => handleEdit(ori)} className="w-full bg-[#151515] border border-white/5 hover:border-brand-neon p-6 rounded-2xl transition-all group flex items-center justify-between text-left">
-                                        <div className="flex flex-col">
+                                {orientations.map((ori,index) => (
+                                  <div key={ori.id} className="bg-[#151515] border border-white/5 rounded-2xl flex items-center pr-2">
+                                    <button disabled={reordering} onClick={() => handleEdit(ori)} className="min-w-0 flex-1 break-words px-4 py-6 rounded-2xl group flex items-center justify-between text-left">
+                                        <div className="flex flex-col min-w-0">
                                             <h3 className="text-xl font-display uppercase tracking-wide text-white group-hover:text-brand-neon leading-none mb-1">{ori.title}</h3>
                                             <div className="flex items-center gap-2"><span className="text-[10px] uppercase font-bold text-white/30">{ori.subtitle || '-'}</span>{!ori.is_published && <span className="bg-red-500/10 text-red-500 text-[8px] font-bold px-2 py-0.5 rounded-full uppercase">Rascunho</span>}</div>
                                         </div>
                                         <ChevronRight size={20} className="text-white/10 group-hover:text-brand-neon" />
                                     </button>
+                                    <div className="flex shrink-0 flex-col sm:flex-row">
+                                        {[-1,1].map(delta=><button key={delta}
+                                          className="p-3 text-brand-neon hover:bg-white/10 rounded-xl disabled:opacity-25"
+                                          aria-label={(delta<0?'Subir ':'Descer ')+ori.title}
+                                          disabled={loading || reordering || !orientations[index+delta]}
+                                          onClick={()=>moveCourse(index,delta)}>
+                                          {delta<0?<ChevronUp size={20}/>:<ChevronDown size={20}/>}
+                                        </button>)}
+                                    </div>
+                                  </div>
                                 ))}
                             </div>
                         </>

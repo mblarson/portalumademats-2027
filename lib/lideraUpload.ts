@@ -12,6 +12,7 @@ export async function materialRequest(body:object){
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
   });
   if(response.status===401)throw Error('Sessão expirada. Entre no Admin novamente.');
+  if(response.status===409)throw Error('A lista foi alterada. Confira a ordem atual e tente novamente.');
   if(response.status===413)throw Error('Espaço insuficiente. Reduza o arquivo ou use um link.');
   if(!response.ok)throw Error('Não foi possível concluir. Confira a conexão e tente novamente.');
   return response.json();

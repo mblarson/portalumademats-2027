@@ -18,9 +18,11 @@ async function authorize(req) {
   if (error || !claims?.sub || !claims.amr?.some(entry=>entry.method==='oauth')) return 401
   const meta = claims.app_metadata
   if (meta?.provider !== 'google' && !meta?.providers?.includes('google')) return 401
-  const {data:{user},error:authError} = await db.auth.getUser(token)
+  const [{data:{user},error:authError},profile] = await Promise.all([
+    db.auth.getUser(token),
+    db.from('lidera_logins').select('user_id').eq('user_id',claims.sub).limit(1)
+  ])
   if (authError || user?.id !== claims.sub) return 401
-  const profile = await db.from('lidera_logins').select('user_id').eq('user_id',user.id).limit(1)
   if (profile.error) return 503
   return profile.data.length ? 200 : 403
 }
@@ -32,7 +34,8 @@ Deno.serve(async req=>{
     if(status!==200) return reply(status || 403)
     const {data,error} = await db.from('lidera_orientations')
       .select('id,title,subtitle,comment,cover_url,materials:lidera_materials(name,link,created_at)')
-      .eq('is_published',true).order('created_at',{ascending:false})
+      .eq('is_published',true).order('display_order',{ascending:true,nullsFirst:false})
+      .order('created_at',{ascending:false}).order('id')
     if(error) return reply(502)
     const attachments = []
     for(const course of data){

@@ -30,15 +30,41 @@ await p.route(origin+'/api/lidera',async route=>{
  const request=route.request()
  assert.equal(request.method(),'POST')
  assert.equal(request.headers().authorization,'Bearer '+token)
- return route.fulfill({json:[{id:'1',title:'Curso simulado',materials:[{name:'Aula simulada',link:''}]}]})
+ return route.fulfill({json:[
+   {id:'1',title:'Curso simulado',comment:'Descrição da aula',materials:[
+     {name:'Apostila',link:project+'/storage/v1/object/sign/lidera-files/teste.pdf?token=mock'},
+     {name:'Vídeo',link:'https://youtu.be/abcdefghijk'}
+   ]},
+   {id:'2',title:'Outra aula',materials:[{name:'Vídeo',link:'https://example.org/aula.mp4'}]}
+ ]})
 })
+await p.route('https://www.youtube-nocookie.com/**',r=>r.fulfill({contentType:'text/html',body:'Vídeo simulado'}))
+await p.route('https://example.org/**',r=>r.abort())
 try{
  await p.goto(base)
  await p.getByText('Login com Google').click()
- await p.waitForSelector('.ld-wide')
+ await p.waitForSelector('.ld-poster')
  assert(oauth)
  assert.equal(p.url(),base)
- await p.locator('.ld-wide').first().click()
- await p.waitForSelector('dialog[open]')
- console.log('OK Lidera Google PKCE simulado, perfil, catálogo e aula')
+ for(const width of [390,1366]){
+   await p.setViewportSize({width,height:844})
+   const cards=p.locator('.ld-poster')
+   assert.equal(await cards.count(),2)
+   assert.equal(await p.locator('iframe').count(),0)
+   await cards.first().click()
+   const player=p.locator('dialog[open] iframe')
+   const url=new URL(await player.getAttribute('src'))
+   assert.equal(url.searchParams.get('autoplay'),'1')
+   assert.equal(url.searchParams.get('controls'),'0')
+   assert.equal(await p.locator('dialog a').count(),1)
+   const download=new URL(await p.getByLabel('Salvar Apostila').getAttribute('href'))
+   assert(download.searchParams.has('download'))
+   assert.equal(download.searchParams.get('token'),'mock')
+   await p.getByText('Descrição da aula').waitFor()
+   await p.getByLabel('Fechar').click()
+   await cards.nth(1).click()
+   assert(await p.locator('dialog[open] video').evaluate(v=>v.autoplay && v.playsInline))
+   await p.getByLabel('Fechar').click()
+ }
+ console.log('OK Lidera Google PKCE simulado, perfil, cards, vídeo e download em duas telas')
 }finally{await browser.close()}

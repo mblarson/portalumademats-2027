@@ -21,6 +21,7 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     checkUser();
   }, []);
 
+  const firstCatalog = React.useRef<ReturnType<typeof publishedOrientations> | null>(null);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     if (!user || !profile) return;
@@ -33,7 +34,9 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       pending = true;
       if (initial) setLoading(true);
       try {
-        const catalog = await publishedOrientations();
+        const request = firstCatalog.current ?? publishedOrientations();
+        firstCatalog.current = null;
+        const catalog = await request;
         if (!disposed) {
           if (catalog === null) {
             setOrientations([]);
@@ -94,6 +97,10 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       // RLS limits this read to the caller. Never use the result before getUser
       // validates the account and confirms the same ID as the session.
       const id = session.user.id;
+      // The endpoint authenticates independently. Use its response only once
+      // the local user and profile checks below have both succeeded.
+      const catalog = publishedOrientations(session.access_token);
+      void catalog.catch(() => {}); // A failed profile check can discard this promise.
       const [{data:{user:validatedUser},error:authError}, {data:profileData,error}] = await Promise.all([
         supabase.auth.getUser(),
         supabase.from('lidera_logins').select('tipo_localidade,setor,congregacao,cidade')
@@ -107,6 +114,7 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         return;
       }
       if (error) throw error;
+      firstCatalog.current = profileData ? catalog : null;
       setUser(validatedUser);
       setProfile(profileData);
     } catch (e) {
