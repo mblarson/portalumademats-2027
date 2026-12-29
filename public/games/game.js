@@ -31,7 +31,7 @@
 
     const loader = document.getElementById('mobile-loader-overlay');
     const cover = new Image();
-    cover.src = './selecaojogo.JPG';
+    cover.src = './selecaojogo.webp';
     Promise.race([cover.decode().catch(() => {}), new Promise(resolve => setTimeout(resolve, 3000))])
         .then(() => {
             loader.classList.remove('active');
@@ -352,16 +352,13 @@
         image: new Image(), loaded: false
     };
     player.image.onload = () => { player.loaded = true; };
-    player.image.src = "./mascote.png";
 
     const flappyPlayerImage = new Image();
     flappyPlayerImage.onload = () => { flappyPlayerImage.loaded = true; };
     flappyPlayerImage.onerror = () => { console.warn("Erro ao carregar imagem Flappy"); };
-    flappyPlayerImage.src = encodeURI('./mascoteaviao.png');
 
     const backgroundImage = new Image();
     backgroundImage.onload = () => { backgroundImage.loaded = true; };
-    backgroundImage.src = "./cenario.png";
     let backgroundPosition = 0;
     let obstacles = [];
     let clouds = [];
@@ -666,6 +663,8 @@
         // --- LÓGICA DE INÍCIO DOS JOGOS (Reutilizada para Botões e Placas) ---
 
         const iniciarRunner = () => {
+            if (!backgroundImage.src) backgroundImage.src = "./cenario.webp";
+            if (!player.image.src) player.image.src = "./mascote.webp";
             initAudio();
             playSound('ui-click');
             resetGameAssets();
@@ -678,6 +677,7 @@
         };
 
         const iniciarFlappy = () => {
+            if (!flappyPlayerImage.src) flappyPlayerImage.src = encodeURI('./mascoteaviao.webp');
             initAudio();
             playSound('ui-click');
             resetGameAssets();
@@ -989,8 +989,9 @@
         const safeDeltaTime = Math.min(deltaTimeInSeconds, 0.1);
         const deltaFactor = safeDeltaTime * TARGET_FPS;
 
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        // Keep the last frame visible behind the result dialog on collision.
         if (gameState === 'TRANSITION') {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
             updateTransition(deltaFactor);
             if (transitionAlpha > 0.9) {
             } else if (transitionPhase === 'fade-out') {
@@ -1015,6 +1016,7 @@
 
             calculateDifficultyParams(deltaFactor);
             updatePlayer(deltaFactor);
+            if (!gameRunning) return;
             updateObstacles(deltaFactor);
             updateClouds(deltaFactor);
 
@@ -1025,6 +1027,8 @@
             }
 
             checkCollisions();
+            if (!gameRunning) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
             if (gameState === 'RUNNER') {
                 renderBackground();
                 renderClouds();
@@ -1185,6 +1189,8 @@
     }
 
     function gameOver() {
+        if (!gameRunning) return;
+        updateUI();
         gameRunning = false;
         gameState = 'GAME_OVER';
         cancelAnimationFrame(gameLoopId);

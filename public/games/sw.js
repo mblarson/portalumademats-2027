@@ -1,10 +1,11 @@
 // Restrito a /games/. Não interceptar o restante do portal nem o ranking.
 const PREFIX = 'portal-umademats-games-';
-const CACHE = PREFIX + 'v2';
+const CACHE = PREFIX + 'v3';
 const assets = [
-  'index.html', 'game.js', 'game.css', 'manifest.json', 'iconejogo.png',
-  'iconejogo.JPG', 'mascote.png', 'mascoteuma.png', 'mascoteaviao.png',
-  'cenario.png', 'backgournd.png', 'selecaojogo.JPG', 'image.PNG', 'musica.mp3'
+  'index.html', 'game.js', 'game.css', 'manifest.json',
+  'game-32.png', 'game-192.png', 'game-512.png', 'mascote.webp',
+  'mascoteuma.webp', 'mascoteaviao.webp', 'cenario.webp',
+  'backgournd.webp', 'selecaojogo.webp', 'image.webp'
 ].map(path => new URL(path, self.registration.scope).href);
 
 self.addEventListener('install', event => {

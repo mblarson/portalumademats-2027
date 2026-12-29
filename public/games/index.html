@@ -39,9 +39,9 @@
 
     <link rel="manifest" href="./manifest.json">
 
-    <link rel="icon" type="image/png" sizes="32x32" href="./iconejogo.png">
-    <link rel="icon" type="image/png" sizes="192x192" href="./iconejogo.png">
-    <link rel="apple-touch-icon" href="./iconejogo.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="./game-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="./game-192.png">
+    <link rel="apple-touch-icon" href="./game-192.png">
 
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -55,12 +55,12 @@
     <div id="mobile-loader-overlay" class="active">
         <div class="fullscreen-shine"></div>
         <div class="loader-container">
-            <img src="image.PNG" alt="Carregando" class="logo-img">
+            <img src="image.webp" alt="Carregando" class="logo-img">
         </div>
     </div>
 
-    <audio id="bgMusic" loop>
-        <source src="./musica.mp3" type="audio/mpeg">
+    <audio id="bgMusic" preload="none" loop>
+        <source src="./trilha.mp3" type="audio/mpeg">
         Seu navegador não suporta áudio.
     </audio>
 
@@ -182,7 +182,7 @@
             </div>
 
             <div id="startScreen">
-                <img id="gameLogo" src="./mascoteuma.png" alt="Logo do Jogo"
+                <img id="gameLogo" loading="lazy" src="./mascoteuma.webp" alt="Logo do Jogo"
                     onerror="this.onerror=null;
                     this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'50\' r=\'45\' fill=\'#FFA500\'/><text x=\'50\' y=\'65\' font-size=\'16\' text-anchor=\'middle\' fill=\'white\'>PENTECA</text></svg>'; this.style.width='100px';
                     this.style.height='100px';">
@@ -198,7 +198,7 @@
              </div>
 
             <div id="startScreenFlappy">
-                <img id="flappyLogo" src="./mascoteaviao.png" alt="Mascote Aviao"
+                <img id="flappyLogo" loading="lazy" src="./mascoteaviao.webp" alt="Mascote Aviao"
                      style="height: auto; margin-bottom: 10px;">
                 <h1 style="color: #00FFFF;">FLAPPYMATS</h1>
                 <p>O jogador controla o mascote que deve voar através de canos verdes empilhados sem tocá-los.</p>
