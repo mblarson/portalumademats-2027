@@ -31,15 +31,33 @@ await p.route(origin+'/api/lidera',async route=>{
  assert.equal(request.method(),'POST')
  assert.equal(request.headers().authorization,'Bearer '+token)
  return route.fulfill({json:[
-   {id:'1',title:'Curso simulado',comment:'Descrição da aula',materials:[
+   {id:'1',title:'Curso simulado',cover_url:project+'/storage/v1/object/public/lider_covers/cover-1.jpg',comment:'Descrição da aula',materials:[
      {name:'Apostila',link:project+'/storage/v1/object/sign/lidera-files/teste.pdf?token=mock'},
      {name:'Guia de atividades em grupo',link:'https://drive.google.com/file/d/abc123/view'},
      {name:'Vídeo',link:'https://youtu.be/abcdefghijk'}
    ]},
-   {id:'2',title:'Outra aula',materials:[{name:'Vídeo',link:'https://example.org/aula.mp4'}]}
+   {id:'2',title:'Outra aula',cover_url:project+'/storage/v1/object/public/lider_covers/cover-2.jpg',materials:[{name:'Vídeo',link:'https://example.org/aula.mp4'}]}
  ]})
 })
+await p.route(origin+'/_next/image?**',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="384" height="216"/>'}))
 await p.route('https://www.youtube-nocookie.com/**',r=>r.fulfill({contentType:'text/html',body:'Vídeo simulado'}))
+await p.route('https://www.youtube.com/iframe_api',r=>r.fulfill({contentType:'application/javascript',body:`
+ window.YT={ready:cb=>cb(),Player:class {
+   constructor(frame,{events}){
+     this.frame=frame
+     this.events=events
+     setTimeout(()=>events.onReady({target:this}),0)
+   }
+   getPlayerState(){return -1}
+   playVideo(){
+     if(!this.frame.dataset.audio)this.events.onAutoplayBlocked({target:this})
+     else this.frame.dataset.playing=this.frame.dataset.audio
+   }
+   mute(){this.frame.dataset.audio='muted'}
+   unMute(){this.frame.dataset.audio='audible'}
+   destroy(){this.frame.remove()}
+ }}
+`}))
 await p.route('https://example.org/**',r=>r.abort())
 try{
  await p.goto(base)
@@ -51,12 +69,22 @@ try{
    await p.setViewportSize({width,height:844})
    const cards=p.locator('.ld-poster')
    assert.equal(await cards.count(),2)
+   const covers=cards.locator('img')
+   await covers.evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())))
+   assert(await covers.evaluateAll(imgs=>imgs.every(img=>img.loading==='eager' &&
+     img.fetchPriority==='high' && new URL(img.currentSrc).pathname==='/_next/image')))
    assert.equal(await p.locator('iframe').count(),0)
    await cards.first().click()
    const player=p.locator('dialog[open] iframe')
    const url=new URL(await player.getAttribute('src'))
    assert.equal(url.searchParams.get('autoplay'),'1')
    assert.equal(url.searchParams.get('controls'),'0')
+   assert.equal(url.searchParams.get('origin'),origin)
+   const sound=p.getByRole('button',{name:'Ativar som'})
+   await sound.waitFor()
+   assert.equal(await player.getAttribute('data-playing'),'muted')
+   await sound.click()
+   assert.equal(await player.getAttribute('data-playing'),'audible')
    const support=p.getByRole('region',{name:'Materiais de Apoio'})
    await support.waitFor()
    assert.equal(await support.getByRole('listitem').count(),2)

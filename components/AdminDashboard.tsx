@@ -1165,13 +1165,22 @@ const LideraAdmin: React.FC = () => {
         if (!file.type.startsWith('image/')) { alert("Selecione uma imagem válida."); return; }
         setIsUploading(true); setRlsError(null);
         try {
-            const fileExt = file.name.split('.').pop();
+            let cover: Blob = file;
+            let fileExt = file.name.split('.').pop();
+            if (file.size > 200_000 && ['image/jpeg','image/png'].includes(file.type)) {
+                // Keep the original if the browser cannot make a smaller WebP.
+                const result = await compressImageToWebp(file, {maxWidth:1280,maxHeight:1280,quality:0.86}).catch(()=>null);
+                if (result?.format === 'image/webp' && result.compressedBytes < file.size) {
+                    cover = await (await fetch(result.base64)).blob();
+                    fileExt = 'webp';
+                }
+            }
             const reservation = await fetch('/api/admin-session/cover', {
                 method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({extension:fileExt})
             });
             if (!reservation.ok) throw new Error('Confira o formato da imagem e a sessão do Admin.');
             const {path:fileName} = await reservation.json();
-            const { error: uploadError } = await supabase.storage.from('lider_covers').upload(fileName, file);
+            const { error: uploadError } = await supabase.storage.from('lider_covers').upload(fileName, cover, {cacheControl:'604800'});
             if (uploadError) {
                 if (uploadError.message.toLowerCase().includes('rls') || uploadError.message.toLowerCase().includes('policy')) setRlsError("RLS_ERROR");
                 throw uploadError;

@@ -1,4 +1,5 @@
 import {youtubeSource} from '../lib/lideraYoutube';
+import Image from 'next/image';
 import {YoutubePlayer} from './LideraYoutube';
 import {SUPABASE_URL} from '../lib/supabaseClient';
 import React, { useEffect, useRef, useState } from 'react';
@@ -15,9 +16,21 @@ export const Backdrop = React.memo(function Backdrop() {
     <img key={i} src={art[(i*3+Math.floor(i/6))%art.length]} alt="" decoding="async"/>)}</div></div>;
 });
 
-function ImageArt({item,index}: {item:Orientation;index:number}) {
-  const [failed,setFailed] = useState(false);
-  return <img className="ld-image" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" alt="" src={(!failed && item.cover_url) || art[index%art.length]} onError={()=>setFailed(true)}/>;
+function ImageArt({item,index,position=0,single=false}: {item:Orientation;index:number;position?:number;single?:boolean}) {
+  const [failed,setFailed] = useState<'optimized'|'original'>();
+  const original=item.cover_url;
+  const prefix=SUPABASE_URL+'/storage/v1/object/public/lider_covers/';
+  const optimize=!failed && original?.startsWith(prefix) &&
+    /^cover-[\da-f-]+\.(jpe?g|png|webp|avif)$/i.test(original.slice(prefix.length));
+  const priority=position<2;
+  const props={
+    className:'ld-image',alt:'',decoding:'async',
+    loading:position<5?'eager':'lazy',fetchPriority:priority?'high':'auto',
+  } as const;
+  if(optimize) return <Image {...props} width={single?640:384} height={single?360:216}
+    src={original} onError={()=>setFailed('optimized')}/>;
+  return <img {...props} src={(failed!=='original' && original) || art[index%art.length]}
+    onError={()=>setFailed('original')}/>;
 }
 
 function media(link:string) {
@@ -89,6 +102,20 @@ function downloadLink(link:string) {
   return url.href;
 }
 
+function LessonVideo({src}:{src:string}){
+  const ref=useRef<HTMLVideoElement>(null);
+  useEffect(()=>{
+    const video=ref.current!;
+    video.play().catch(error=>{
+      if(error.name==='NotAllowedError' && video.isConnected){
+        video.muted=true;
+        void video.play().catch(()=>{}); // Native controls remain available.
+      }
+    });
+  },[]);
+  return <video controls playsInline autoPlay src={src} ref={ref}/>;
+}
+
 function Lesson({item,close}:{item:Orientation;close:()=>void}){
   const ref=useRef<HTMLDialogElement>(null);
   const [active,setActive]=useState(0);
@@ -98,7 +125,7 @@ function Lesson({item,close}:{item:Orientation;close:()=>void}){
   const materials=files.filter(f=>f.link && !f.video);
   const source=videos[active] ?? materials[0];
   const youtube=source && youtubeSource(source.link);
-  useEffect(()=>{
+  React.useLayoutEffect(()=>{
     const el=ref.current!;
     const old=document.body.style.overflow;
     document.body.style.overflow='hidden';
@@ -115,7 +142,7 @@ function Lesson({item,close}:{item:Orientation;close:()=>void}){
         <div className="ld-player" key={active}>
           {youtube?.embed ? <YoutubePlayer autoPlay title="Vídeo da aula" embed={youtube.embed}/> :
            source.embed ? <iframe title={source.name} src={source.embed} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen/> :
-           source.video ? <video controls playsInline autoPlay src={source.link}/> :
+           source.video ? <LessonVideo src={source.link}/> :
            source.image ? <img className="ld-attachment" src={source.link} alt={source.name}/> :
            <iframe className="ld-pdf" title={source.name} src={source.link}/>}
         </div>}
@@ -179,10 +206,10 @@ export function Catalog({name,profile,items,loading,loadError,onRetry,onLogout,o
         <Rail title={query?'Resultados da busca':'Cursos em destaque'}>
           {visible.map((item,i)=>items.length===1 ? (
             <button className="ld-cover" key={item.id} onClick={()=>setCurrent(item)}>
-              <ImageArt item={item} index={0}/><b>{item.title}</b>
+              <ImageArt key={item.cover_url} item={item} index={0} single/><b>{item.title}</b>
             </button>
           ) : <button className="ld-poster" key={item.id} onClick={()=>setCurrent(item)}>
-            <span><ImageArt item={item} index={items.indexOf(item)}/><i>L</i><b>{item.title}</b></span>
+            <span><ImageArt key={item.cover_url} item={item} index={items.indexOf(item)} position={i}/><i>L</i><b>{item.title}</b></span>
             <em aria-hidden>{i+1}</em>
           </button>)}
         </Rail>
