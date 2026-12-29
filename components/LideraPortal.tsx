@@ -24,8 +24,8 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
   const [retry, setRetry] = useState(0);
   useEffect(() => {
-    if (!guest && !(user && profile)) return;
-    // Both sign-in methods read the same published catalog under Supabase RLS.
+    if (guest || !user || !profile) return;
+    // Password access already received a temporary catalog. Only Google sessions refresh.
     // Keep the current lesson mounted during refreshes, including offline retries.
     let disposed = false;
     let pending = false;
@@ -49,7 +49,7 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       }
     };
     // Password login already returned the catalog.
-    if (!guest) void refresh(true);
+    void refresh(true);
     const resume = () => void refresh();
     const reconnect = () => { lastRefresh = 0; resume(); };
     document.addEventListener('visibilitychange', resume);
@@ -90,7 +90,7 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         return;
       }
 
-      setUser(validatedUser);
+
 
       const { data: profileData, error } = await supabase
         .from('lidera_logins')
@@ -99,6 +99,7 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         .maybeSingle();
 
       if (error) throw error;
+      setUser(validatedUser);
       setProfile(profileData);
     } catch (e) {
       setNotice('Não foi possível verificar o seu perfil.');
@@ -137,7 +138,8 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})
     });
     if (response.status === 403) throw new Error('Senha incorreta.');
-    if (response.status === 503) throw new Error('A senha ainda não foi configurada neste servidor. Use o Google.');
+    if (response.status === 429) throw new Error("Muitas tentativas. Aguarde um minuto.");
+    if (response.status === 503) throw new Error('Serviço temporariamente indisponível. Tente novamente.');
     if (!response.ok) throw new Error('Não foi possível carregar as orientações. Tente novamente.');
     setOrientations(await response.json());
     setLoadError(false);

@@ -1,4 +1,4 @@
-import {filePrefix} from '../lib/lideraUpload';
+import {SUPABASE_URL} from '../lib/supabaseClient';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, BookOpen, ChevronLeft, ChevronRight, FileText, LogOut, Play, Search, X } from 'lucide-react';
 import type { Orientation, Props } from './LideraView';
@@ -26,8 +26,8 @@ function media(link:string) {
   try {
     const url = new URL(link, 'https://portal.invalid');
     if (!['http:','https:'].includes(url.protocol)) return {};
-    if(link?.startsWith(filePrefix)){
-      const path=url.searchParams.get('file')||'';
+    if(link?.startsWith(SUPABASE_URL+'/storage/v1/object/sign/lidera-files/')){
+      const path=url.pathname;
       return {link,video:/\.(mp4|webm)$/.test(path),image:/\.(jpg|webp|png)$/.test(path),pdf:path.endsWith('.pdf')};
     }
     const host=url.hostname.replace(/^(www\.|m\.)/,'');

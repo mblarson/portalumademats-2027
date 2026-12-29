@@ -20,7 +20,10 @@ O cliente em `lib/supabaseClient.ts` mantém a URL e a chave pública anônima d
 
 ## Lidera
 
-O acesso Google usa o perfil do Supabase. A opção Login UMADEMATS exige uma senha nova em `PORTAL_LIDERA_PASSWORD`, lida somente no servidor. Sem essa variável o acesso com senha fica indisponível. Não reutilize a senha pública do projeto antigo. Esse acesso temporário mostra somente orientações publicadas e não cadastra um perfil. Ao recarregar a tela, será preciso entrar novamente. A proteção dos dados no Supabase depende das políticas RLS.
+A partir da v1.33, /api/lidera consulta a função lidera-catalogo. O login Google exige uma sessão validada pelo Supabase e um cadastro em lidera_logins. Não há aprovação manual de líderes. A senha compartilhada usa um verificador bcrypt privado no banco e dá acesso temporário, sem criar perfil. Ao recarregar, entre novamente. Os arquivos internos recebem URLs assinadas por duas horas. Links externos seguem as permissões do provedor.
+
+Para configurar outro ambiente, aplique lidera_access, cadastre um verificador bcrypt 2a com custo 11 ou maior em portal_private.lidera_access (coluna verifier, linha singleton) por um canal de administração seguro e publique lidera-catalogo. Nunca versionar o verificador ou a senha. A função verifica as credenciais internamente e precisa aceitar requisições sem JWT para o login por senha. Valide o catálogo na aplicação antes de aplicar lidera_catalog_private e atualizar lidera-arquivo. A função de arquivos continua atendendo o Admin com uma sessão válida.
+
 
 ### Retorno do Google no Lidera
 

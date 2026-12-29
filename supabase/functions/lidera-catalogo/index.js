@@ -1,0 +1,61 @@
+import {createClient} from 'npm:@supabase/supabase-js@2'
+
+const url = Deno.env.get('SUPABASE_URL')
+const db = createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),{
+  auth:{persistSession:false,autoRefreshToken:false}
+})
+const bucket = db.storage.from('lidera-files')
+const prefix = url+'/functions/v1/lidera-arquivo?file='
+const headers = {'Cache-Control':'private, no-store'}
+function reply(status,data = {}) {return Response.json(data,{status,headers})}
+
+async function authorize(req) {
+  const auth = req.headers.get('authorization')
+  if (auth?.startsWith('Bearer ')) {
+    const {data:{user},error} = await db.auth.getUser(auth.slice(7))
+    if (error || !user || !user.app_metadata.providers?.includes('google')) return 401
+    const profile = await db.from('lidera_logins').select('user_id').eq('user_id',user.id).limit(1)
+    if (profile.error) return 503
+    return profile.data.length ? 200 : 403
+  }
+  const {password} = await req.json()
+  if (typeof password !== 'string' || !password || password.length>72) return 403
+  const {data,error} = await db.rpc('lidera_check_password',{
+    candidate:password,source_address:req.headers.get('cf-connecting-ip') || 'gateway'
+  })
+  return error ? 503 : data
+}
+
+Deno.serve(async req=>{
+  if(req.method!=='POST') return reply(405)
+  try {
+    const status = await authorize(req)
+    if(status!==200) return reply(status || 403)
+    const {data,error} = await db.from('lidera_orientations')
+      .select('id,title,subtitle,comment,cover_url,materials:lidera_materials(name,link,created_at)')
+      .eq('is_published',true).order('created_at',{ascending:false})
+    if(error) return reply(502)
+    const attachments = []
+    for(const course of data){
+      course.materials.sort((a,b)=>a.created_at.localeCompare(b.created_at))
+      for(const file of course.materials){
+        delete file.created_at
+        if(file.link?.startsWith(prefix)){
+          const path = file.link.slice(prefix.length)
+          if(!/^[0-9a-f-]{36}\.(mp4|webm|jpg|webp|png|pdf)$/.test(path)) return reply(502)
+          attachments.push({file,path})
+        }
+      }
+    }
+    if(attachments.length){
+      const {data:links,error} = await bucket.createSignedUrls([...new Set(attachments.map(a=>a.path))],7200)
+      if(error) return reply(502)
+      const signed = new Map(links.map(l=>[l.path,l.signedUrl]))
+      for(const {file,path} of attachments){
+        file.link = signed.get(path)
+        if(!file.link) return reply(502)
+      }
+    }
+    return reply(200,data)
+  } catch {return reply(503)}
+})
