@@ -1,3 +1,5 @@
+import {groupLessons,youtubeSource} from '../lib/lideraYoutube';
+import {YoutubePlayer} from './LideraYoutube';
 import {SUPABASE_URL} from '../lib/supabaseClient';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, BookOpen, ChevronLeft, ChevronRight, FileText, LogOut, Play, Search, X } from 'lucide-react';
@@ -18,9 +20,9 @@ function ImageArt({item,index}: {item:Orientation;index:number}) {
   return <img className="ld-image" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" alt="" src={(!failed && item.cover_url) || art[index%art.length]} onError={()=>setFailed(true)}/>;
 }
 
-type Lesson = {name:string;link:string;text?:string};
+type Lesson = {name:string;link:string;text?:string;youtube?:string};
 function lessons(item:Orientation):Lesson[] {
-  return item.materials.length ? item.materials : [{name:item.title,link:'',text:item.comment || item.subtitle}];
+  return item.materials.length ? groupLessons(item.materials) : [{name:item.title,link:'',text:item.comment || item.subtitle}];
 }
 function media(link:string) {
   try {
@@ -32,8 +34,8 @@ function media(link:string) {
     }
     const host=url.hostname.replace(/^(www\.|m\.)/,'');
     const path=url.pathname.split('/');
-    const id=host==='youtu.be'?path[1]:host==='youtube.com'?(url.searchParams.get('v')||path[2]):null;
-    if(id && /^[\w-]{11}$/.test(id)) return {link,embed:'https://www.youtube-nocookie.com/embed/'+id,video:true};
+    const youtube=youtubeSource(link);
+    if(youtube?.embed) return {link:youtube.link,embed:youtube.embed,video:true};
     if(host==='drive.google.com' && path[1]==='file' && path[2]==='d' && /^[\w-]+$/.test(path[3]||''))
       return {link,embed:'https://drive.google.com/file/d/'+path[3]+'/preview'};
     if(/\.(mp4|webm|m4v)$/i.test(url.pathname)) return {link,video:true};
@@ -81,7 +83,9 @@ function Course({item,index,initial,close}:{
   const [active,setActive]=useState(initial);
   const files=lessons(item);
   const file=files[active];
-  const source=media(file?.link);
+  const [showOriginal,setShowOriginal]=useState(false);
+  const youtube=!showOriginal && file ? youtubeSource(file.youtube || file.link) : undefined;
+  const source=media(youtube?.embed ? youtube.link : file?.link);
   useEffect(()=>{
     const el=ref.current!;
     const old=document.body.style.overflow;
@@ -90,6 +94,7 @@ function Course({item,index,initial,close}:{
     return ()=>{el.close();document.body.style.overflow=old};
   },[]);
   function open(i:number){
+    setShowOriginal(false);
     setActive(i);
     if(ref.current) ref.current.scrollTop=0;
   }
@@ -99,7 +104,8 @@ function Course({item,index,initial,close}:{
       <button className="ld-round ld-close" aria-label="Fechar" onClick={close}><X/></button>
       {file ? <>
         <div className="ld-player" key={active}>
-          {source.embed ? <iframe title={file.name} src={source.embed} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen/> :
+          {youtube?.embed ? <YoutubePlayer title={file.name} embed={youtube.embed}/> :
+           source.embed ? <iframe title={file.name} src={source.embed} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen/> :
            source.video ? <video controls playsInline preload="metadata" src={source.link}/> :
            source.image ? <img className="ld-attachment" src={source.link} alt={file.name}/> :
            source.pdf ? <iframe className="ld-pdf" title={file.name} src={source.link}/> :
@@ -110,6 +116,9 @@ function Course({item,index,initial,close}:{
           <button onClick={()=>open(-1)}><ArrowLeft size={17}/>{item.title}</button>
           <h2>{active+1}. {file.name}</h2>
           <div className="ld-controls">
+            {file.youtube && <button className="ld-secondary" onClick={()=>setShowOriginal(!showOriginal)}>
+              {showOriginal?'Ver vídeo':'Ver material da aula'}
+            </button>}
             {active+1<files.length && <button className="ld-primary" onClick={()=>open(active+1)}>Próxima aula <ChevronRight size={18}/></button>}
             {source.link && (source.embed||source.video||source.image||source.pdf) && <a href={source.link} target="_blank" rel="noopener noreferrer">Abrir em nova aba <ArrowUpRight size={17}/></a>}
           </div>
@@ -126,7 +135,7 @@ function Course({item,index,initial,close}:{
       <section><h3>Aulas e materiais</h3>
         {files.map((l,i)=><button className="ld-episode" key={i} aria-current={i===active} onClick={()=>open(i)}>
           <b>{i+1}</b><span><ImageArt item={item} index={index+i}/><Play size={19} fill="white"/></span>
-          <div>{l.name}<small>{media(l.link).video?'Videoaula':l.text?'Leitura':'Material de apoio'}</small></div>
+          <div>{l.name}<small>{media(l.youtube||l.link).video?'Videoaula':l.text?'Leitura':'Material de apoio'}</small></div>
         </button>)}
       </section>
     </article>
@@ -135,10 +144,16 @@ function Course({item,index,initial,close}:{
 
 export function Catalog({name,profile,items,loading,loadError,onRetry,onLogout,onBack}:Props) {
   const [current,setCurrent]=useState<{item:Orientation;lesson:number}>();
+  const [playing,setPlaying]=useState('');
+  const playerCard=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    if (playing) playerCard.current?.scrollIntoView({block:'nearest',inline:'nearest'});
+  },[playing]);
   const [query,setQuery]=useState('');
   const [search,setSearch]=useState(false);
   const [account,setAccount]=useState(false);
   function open(item:Orientation,lesson=-1){
+    setPlaying('');
     setCurrent({item,lesson});
   }
   const visible=items.filter(item=>
@@ -150,7 +165,7 @@ export function Catalog({name,profile,items,loading,loadError,onRetry,onLogout,o
     <nav className="ld-nav">
       <button aria-label="Voltar ao portal" onClick={onBack}><Brand/></button>
       <button className="ld-tab" aria-current="page" onClick={()=>{setQuery('');setSearch(false);window.scrollTo(0,0)}}>Início</button>
-      <button className="ld-search" aria-label="Pesquisar" onClick={()=>{setSearch(!search);setQuery('');window.scrollTo(0,0)}}>{search?<X/>:<Search/>}</button>
+      <button className="ld-search" aria-label="Pesquisar" onClick={()=>{setPlaying('');setSearch(!search);setQuery('');window.scrollTo(0,0)}}>{search?<X/>:<Search/>}</button>
       <button className="ld-avatar" aria-label="Minha conta" aria-expanded={account} onClick={()=>setAccount(!account)}>{(name||'L')[0]}</button>
       {account && <div className="ld-account"><b>{name||'Liderança'}</b>
         <small>{profile?.tipo_localidade==='capital'?'Setor '+profile.setor+' • '+profile.congregacao:profile?.cidade}</small>
@@ -178,12 +193,24 @@ export function Catalog({name,profile,items,loading,loadError,onRetry,onLogout,o
           </button>)}
         </Rail>
         {!filtered && <Rail title={items.length===1?'Aulas e materiais':'Explore as aulas'}>
-          {visible.flatMap(item=>lessons(item).map((lesson,i)=>
-            <button key={item.id+':'+i} className="ld-wide" onClick={()=>open(item,i)}>
+          {visible.flatMap(item=>lessons(item).map((lesson,i)=>{
+            const id=item.id+':'+i;
+            const video=youtubeSource(lesson.youtube || lesson.link);
+            if(video?.embed && playing===id) return <article ref={playerCard} className="ld-inline-player" key={id}>
+              <YoutubePlayer title={lesson.name} embed={video.embed}/>
+              <strong>{lesson.name}</strong>
+              <div>
+                <button onClick={()=>open(item,i)}>Abrir aula</button>
+                <a href={video.link} target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+                <button onClick={()=>setPlaying('')}>Fechar</button>
+              </div>
+            </article>;
+            return <button key={id} className="ld-wide" onClick={()=>video?.embed?setPlaying(id):open(item,i)}>
               <ImageArt item={item} index={items.indexOf(item)+i}/>
-              {media(lesson.link).video?<Play fill="white"/>:<BookOpen/>}
-              <b>{lesson.name}</b><small>{item.title}</small>
-            </button>))}
+              {media(lesson.youtube||lesson.link).video?<Play fill="white"/>:<BookOpen/>}
+              <b>{lesson.name}</b><small>{video?.embed?'YouTube · ':''}{item.title}</small>
+            </button>;
+          }))}
         </Rail>}
       </div>
     </>}

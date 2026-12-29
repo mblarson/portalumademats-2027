@@ -215,3 +215,10 @@ div.ld-back:after{content:'';position:absolute;inset:0;background:radial-gradien
 @media(min-width:1700px){.ld-rail{--cols:5}}
 .ld-player .ld-attachment{max-width:100%;max-height:70dvh;object-fit:contain}
 .ld-player iframe.ld-pdf{height:62dvh;aspect-ratio:auto;border:none}
+.ld-player iframe.ld-youtube,.ld-inline-player iframe{display:block;width:100%;min-height:200px;aspect-ratio:16/9;border:0;background:#000}
+.ld-inline-player{flex:none;scroll-snap-align:start;align-self:flex-start;border-radius:10px;overflow:hidden;background:#202020;width:min(86vw,500px)}
+.ld-inline-player strong{display:block;padding:12px 12px 0;overflow-wrap:anywhere}
+.ld-inline-player>div{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;padding:0 12px;font-size:14px}
+.ld-inline-player :is(button,a){display:inline-flex;align-items:center;min-height:44px;color:white}
+.ld-inline-player button:first-child{font-weight:700}
+@media(min-width:1024px){.ld-rail>.ld-inline-player{width:calc((100% + var(--gap)) / var(--cols) - var(--gap))}}

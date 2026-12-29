@@ -1,3 +1,4 @@
+import {groupLessons,resolveYoutube,videoRow,youtubeSource} from '../lib/lideraYoutube';
 import { UsageDashboard, useUsage } from './UsageDashboard';
 import { Gauge } from 'lucide-react';
 import {LideraAttachments, type Material} from './LideraAttachments';
@@ -1132,7 +1133,7 @@ const LideraAdmin: React.FC = () => {
         const { data: materials,error } = await supabase.from('lidera_materials').select('*').eq('orientation_id', ori.id).order('created_at');
         if(error)return alert('Não foi possível carregar os materiais. Tente novamente.');
         original.current=materials.map(m=>m.link).filter(Boolean);
-        setEditingOrientation({ ...ori, materials: materials || [] });
+        setEditingOrientation({ ...ori, materials: groupLessons(materials || []) });
     };
 
     const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1162,7 +1163,7 @@ const LideraAdmin: React.FC = () => {
         if (controller.current || isUploading) return;
         if (!editingOrientation.title.trim()) return alert('Informe o título.');
         const list:Material[]=editingOrientation.materials;
-        if(list.some(m=>!m.name.trim()||(!m.file&&!/^https?:\/\/[^\s]+$/i.test(m.link.trim()))))
+        if(list.some(m=>!m.name.trim()||(!m.file&&!youtubeSource(m.link)&&!/^https?:\/\/[^\s]+$/i.test(m.link.trim()))))
             return alert('Informe o nome e um link válido para cada material ou anexe um arquivo.');
         const task=new AbortController();
         controller.current=task;
@@ -1171,11 +1172,19 @@ const LideraAdmin: React.FC = () => {
         let saving=false;
         try {
             const materials=[];
+            const prepared=[];
             for(const m of list){
+                const youtube=!m.file && (m.youtubeOnly || youtubeSource(m.link));
+                const link=youtube ? (await resolveYoutube(m.link,task.signal)).link : m.link.trim();
+                const video=m.youtube!=null ? (await resolveYoutube(m.youtube,task.signal)).link : undefined;
+                prepared.push({...m,link,video});
+            }
+            for(const m of prepared){
                 if(m.file)setSending(m.name+' • Preparando…');
                 const link=m.file ? await uploadFile(m.file,n=>setSending(m.name+' • '+n+'%'),task.signal) : m.link.trim();
                 if(m.file)uploaded.push(link);
                 materials.push({name:m.name.trim(),link});
+                if(m.video) materials.push(videoRow(m.name.trim(),m.video));
             }
             task.signal.throwIfAborted();
             saving=true;

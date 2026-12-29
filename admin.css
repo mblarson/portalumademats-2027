@@ -251,3 +251,6 @@
  .stock .stock-menu{padding-top:max(24px,env(safe-area-inset-top))}
  .stock-content input,.stock-content select{font-size:16px}
 }
+.ld-files .ld-pair-video,.ld-video-preview button{display:inline-flex;align-items:center;gap:7px;justify-self:start;font-weight:700;font-size:13px;color:var(--lime)}
+.ld-video-preview{display:grid;gap:8px;min-width:0}
+.ld-video-preview .ld-youtube{width:100%;aspect-ratio:16/9;min-height:200px;border:none;border-radius:10px;background:#000}
