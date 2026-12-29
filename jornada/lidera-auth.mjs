@@ -33,6 +33,7 @@ await p.route(origin+'/api/lidera',async route=>{
  return route.fulfill({json:[
    {id:'1',title:'Curso simulado',comment:'Descrição da aula',materials:[
      {name:'Apostila',link:project+'/storage/v1/object/sign/lidera-files/teste.pdf?token=mock'},
+     {name:'Guia de atividades em grupo',link:'https://drive.google.com/file/d/abc123/view'},
      {name:'Vídeo',link:'https://youtu.be/abcdefghijk'}
    ]},
    {id:'2',title:'Outra aula',materials:[{name:'Vídeo',link:'https://example.org/aula.mp4'}]}
@@ -56,14 +57,25 @@ try{
    const url=new URL(await player.getAttribute('src'))
    assert.equal(url.searchParams.get('autoplay'),'1')
    assert.equal(url.searchParams.get('controls'),'0')
-   assert.equal(await p.locator('dialog a').count(),1)
-   const download=new URL(await p.getByLabel('Salvar Apostila').getAttribute('href'))
+   const support=p.getByRole('region',{name:'Materiais de Apoio'})
+   await support.waitFor()
+   assert.equal(await support.getByRole('listitem').count(),2)
+   const original=await support.getByRole('link',{name:'Apostila',exact:true}).getAttribute('href')
+   assert.equal(original,project+'/storage/v1/object/sign/lidera-files/teste.pdf?token=mock')
+   const download=new URL(await support.getByLabel('Baixar Apostila').getAttribute('href'))
    assert(download.searchParams.has('download'))
    assert.equal(download.searchParams.get('token'),'mock')
+   assert.equal(await support.getByRole('link',{name:'Guia de atividades em grupo',exact:true}).getAttribute('href'),
+     'https://drive.google.com/file/d/abc123/view')
+   const drive=new URL(await support.getByLabel('Baixar Guia de atividades em grupo').getAttribute('href'))
+   assert.equal(drive.searchParams.get('export'),'download')
+   assert.equal(drive.searchParams.get('id'),'abc123')
+   assert(await support.evaluate(el=>el.scrollWidth<=el.clientWidth))
    await p.getByText('Descrição da aula').waitFor()
    await p.getByLabel('Fechar').click()
    await cards.nth(1).click()
    assert(await p.locator('dialog[open] video').evaluate(v=>v.autoplay && v.playsInline))
+   assert.equal(await support.count(),0)
    await p.getByLabel('Fechar').click()
  }
  console.log('OK Lidera Google PKCE simulado, perfil, cards, vídeo e download em duas telas')

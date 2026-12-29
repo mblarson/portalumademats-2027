@@ -196,7 +196,12 @@ div.ld-back:after{content:'';position:absolute;inset:0;background:radial-gradien
 .ld-player:has(.ld-youtube,video){min-height:0}
 .ld-course .ld-toolbar{display:flex;justify-content:flex-end;padding:6px 12px;background:#101010}
 .ld-course .ld-read{overflow-wrap:anywhere;padding-bottom:28px}
-.ld-read .ld-download{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #404040;margin-top:18px;padding-top:16px}
-.ld-download a{flex-shrink:0;font-size:15px;padding:12px 16px}
-.ld-read .ld-download span{min-width:0}
+.ld-read .ld-materials{padding:0;margin-top:24px}
+.ld-materials h3{font-weight:700;margin-bottom:10px}
+.ld-download{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #404040;padding:12px 0}
+.ld-download:last-child{padding-bottom:0}
+.ld-download .ld-primary{flex-shrink:0;font-size:15px;padding:12px 16px}
+.ld-download .ld-material-link{min-width:0;min-height:44px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#aaa}
+.ld-material-link:hover{text-decoration-color:currentColor}
+.ld-material-link span{min-width:0}
 .ld-course .ld-more{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}

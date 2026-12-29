@@ -2,7 +2,7 @@ import {youtubeSource} from '../lib/lideraYoutube';
 import {YoutubePlayer} from './LideraYoutube';
 import {SUPABASE_URL} from '../lib/supabaseClient';
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, Download, LogOut, Search, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Download, ExternalLink, LogOut, Search, X } from 'lucide-react';
 import type { Orientation, Props } from './LideraView';
 
 const hero = '/lidera/penteca.webp';
@@ -128,11 +128,18 @@ function Lesson({item,close}:{item:Orientation;close:()=>void}){
             setActive(i);
             if(ref.current)ref.current.scrollTop=0;
           }}>Vídeo {i+1}</button>)}</div>}
-        {materials.map((file,i)=><div key={i} className="ld-download">
-          <span>{file.name}</span>
-          <a className="ld-primary" href={downloadLink(file.link)} target="_blank" rel="noopener noreferrer"
-             download aria-label={'Salvar '+file.name}><Download size={18}/>Salvar</a>
-        </div>)}
+        {materials.length>0 && <section className="ld-materials" aria-labelledby="ld-materials-title">
+          <h3 id="ld-materials-title">Materiais de Apoio</h3>
+          <ul>
+            {materials.map((file,i)=><li key={i} className="ld-download">
+              <a className="ld-material-link" href={file.link} target="_blank" rel="noopener noreferrer">
+                <span>{file.name}</span><ExternalLink size={16} aria-hidden="true"/>
+              </a>
+              <a className="ld-primary" href={downloadLink(file.link)} target="_blank" rel="noopener noreferrer"
+                 download aria-label={'Baixar '+file.name}><Download size={18} aria-hidden="true"/>Baixar</a>
+            </li>)}
+          </ul>
+        </section>}
       </div>
     </article>
   </dialog>;
