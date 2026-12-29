@@ -205,3 +205,22 @@ div.ld-back:after{content:'';position:absolute;inset:0;background:radial-gradien
 .ld-material-link:hover{text-decoration-color:currentColor}
 .ld-material-link span{min-width:0}
 .ld-course .ld-more{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+
+/* Keep lesson controls outside the embedded video, including in fullscreen. */
+.ld-player>.ld-video-box{width:100%;padding:0;gap:0;background:#000}
+.ld-video-controls{width:100%;display:flex;align-items:center;flex-wrap:wrap;padding:0 10px 5px;background:#101010}
+.ld-video-controls input{width:100%;margin:0 5px;height:24px;accent-color:var(--red);cursor:pointer}
+.ld-video-controls button{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%}
+.ld-video-controls button:hover{background:#303030}
+.ld-video-controls button svg{width:21px;height:21px}
+.ld-video-controls small{position:absolute;font-size:9px;font-weight:bold;line-height:1}
+.ld-video-controls button:has(small) svg{width:28px;height:28px;stroke-width:1.6}
+.ld-video-controls span{flex:1;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ld-course:has(.ld-expanded){width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;border-radius:0}
+.ld-player>.ld-video-box:is(.ld-expanded,:fullscreen){position:fixed;inset:0;z-index:5;height:100dvh;grid-template-rows:minmax(0,1fr) auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.ld-video-box:is(.ld-expanded,:fullscreen) iframe.ld-youtube{max-height:none;min-height:0;height:100%;aspect-ratio:auto}
+@media(max-width:370px){
+ .ld-video-controls{padding-inline:3px}
+ .ld-video-controls span{font-size:11px}
+ .ld-video-controls button{width:40px}
+}

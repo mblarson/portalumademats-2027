@@ -1,3 +1,4 @@
+import {useLideraSummary} from '../hooks/useLideraSummary';
 import {groupLessons,resolveYoutube,videoRow,youtubeSource} from '../lib/lideraYoutube';
 import { UsageDashboard, useUsage } from './UsageDashboard';
 import { Gauge } from 'lucide-react';
@@ -997,7 +998,9 @@ const KeepaliveAdmin: React.FC = () => {
 };
 
 // --- LIDERA ADMIN COMPONENTS ---
-const LideraAdmin: React.FC = () => {
+const LideraAdmin = ({summary:stats,busy,error,refresh}:ReturnType<typeof useLideraSummary>) => {
+    const topSectorData=stats?.top;
+    const pending=error?'—':'...';
     const [activeSubTab, setActiveSubTab] = useState<'data' | 'orientations'>('data');
     const [reordering, setReordering] = useState(false);
     const [orderNotice, setOrderNotice] = useState('');
@@ -1011,7 +1014,12 @@ const LideraAdmin: React.FC = () => {
     
     // Dados de Líderes
     const [leaders, setLeaders] = useState<any[]>([]);
-    const [loadingLeaders, setLoadingLeaders] = useState(true);
+    const [loadingLeaders, setLoadingLeaders] = useState(false);
+    const [listError,setListError]=useState(false);
+    const [hasMore,setHasMore]=useState(false);
+    const [listSector,setListSector]=useState<string | null | undefined>(undefined);
+    const listRequest=useRef<AbortController|null>(null);
+    useEffect(()=>()=>listRequest.current?.abort(),[]);
     const [deletingLeader, setDeletingLeader] = useState<string | null>(null);
     const leaderName = (leader: any) => leader.user_name?.trim() || leader.email || 'Nome não informado';
 
@@ -1027,6 +1035,7 @@ const LideraAdmin: React.FC = () => {
             });
             if (result.status !== 204 && result.status !== 404) throw new Error();
             setLeaders(current => current.filter(item => item.id !== leader.id));
+            void refresh();
         } catch {
             window.alert('Não foi possível excluir o cadastro. Atualize a página e tente novamente.');
         } finally {
@@ -1054,19 +1063,15 @@ const LideraAdmin: React.FC = () => {
         </div>
     );
 
-    const leaderNames = (items: any[]) => !loadingLeaders && items.length > 0 && (
+    const leaderNames = (items: string[],count:number) => items.length>0 && (
         <span className="block text-sm font-semibold mt-3 text-white break-words">
-            {items.slice(0,3).map(leaderName).join(' · ')}
-            {items.length > 3 && ' + ' + (items.length - 3)}
+            {items.join(' · ')}{count>items.length && ' + ' + (count-items.length)}
         </span>
     );
-    const [showLeadersModal, setShowLeadersModal] = useState(false);
-    const [showSectorModal, setShowSectorModal] = useState(false);
 
-    useEffect(() => {
-        fetchOrientations();
-        fetchLeaders();
-    }, []);
+    useEffect(()=>{
+        if(activeSubTab==='orientations')void fetchOrientations();
+    },[activeSubTab]);
 
     const fetchOrientations = async () => {
         setLoading(true);
@@ -1098,42 +1103,36 @@ const LideraAdmin: React.FC = () => {
         }
     };
 
-    const fetchLeaders = async () => {
+    // Fetch personal details only after opening a list, one page at a time.
+    const fetchLeaders = async (sector:string|null,offset=0) => {
+        listRequest.current?.abort();
+        const ctrl=new AbortController();
+        listRequest.current=ctrl;
         setLoadingLeaders(true);
+        setListError(false);
+        if(!offset){setLeaders([]);setHasMore(false);}
+        setListSector(sector);
         try {
-            // BUSCA GLOBAL: Seleciona todos os registros sem filtros de usuário
-            const { data, error } = await supabase
-                .from('lidera_logins')
-                .select('*')
-                .order('user_name', { ascending: true });
-                
-            if (error) throw error;
-            if (data) setLeaders(data);
-        } catch (e) { 
-            console.error("Erro ao carregar líderes:", e); 
-        } finally { 
-            setLoadingLeaders(false); 
+            let request=supabase.from('lidera_logins')
+              .select('id,user_name,email,tipo_localidade,setor,congregacao,cidade');
+            if(sector)request=request.eq('tipo_localidade','capital').eq('setor',sector);
+            const {data,error}=await request.order('user_name').order('id')
+              .range(offset,offset+50).abortSignal(ctrl.signal);
+            if(ctrl.signal.aborted)return;
+            if(error || !data)throw Error();
+            setLeaders(current=>[...(offset?current:[]),...data.slice(0,50)]);
+            setHasMore(data.length>50);
+        } catch {
+            if(!ctrl.signal.aborted)setListError(true);
+        } finally {
+            if(listRequest.current===ctrl)setLoadingLeaders(false);
         }
     };
-
-    // Estatísticas calculadas a partir dos dados existentes
-    const stats = useMemo(() => {
-        const total = leaders.length;
-        const capital = leaders.filter(l => l.tipo_localidade === 'capital').length;
-        const interior = leaders.filter(l => l.tipo_localidade === 'interior').length;
-        return { total, capital, interior };
-    }, [leaders]);
-
-    const topSectorData = useMemo(() => {
-        const counts: Record<string, number> = {};
-        leaders.forEach(l => {
-            if (l.tipo_localidade === 'capital' && l.setor) {
-                counts[l.setor] = (counts[l.setor] || 0) + 1;
-            }
-        });
-        const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
-        return top ? { sector: top[0], count: top[1] } : null;
-    }, [leaders]);
+    const closeList=()=>{
+        listRequest.current?.abort();
+        setListSector(undefined);
+        setLeaders([]);
+    };
 
     const [sending,setSending]=useState('');
     const controller=useRef<AbortController|null>(null);
@@ -1257,12 +1256,12 @@ const LideraAdmin: React.FC = () => {
                 </div>
                 {activeSubTab === 'data' && (
                     <button 
-                        onClick={fetchLeaders} 
-                        disabled={loadingLeaders || !!deletingLeader}
+                        onClick={()=>refresh()}
+                        disabled={busy || !!deletingLeader}
                         className="bg-white/5 hover:bg-white/10 p-3 rounded-xl text-brand-neon transition-all flex items-center gap-2 border border-white/5 active:scale-95"
                         title="Sincronizar Banco"
                     >
-                        <RefreshCw size={18} className={loadingLeaders ? 'animate-spin' : ''} />
+                        <RefreshCw size={18} className={busy ? 'animate-spin' : ''} />
                         <span className="text-[10px] font-bold uppercase tracking-widest hidden md:inline">Sincronizar</span>
                     </button>
                 )}
@@ -1275,59 +1274,49 @@ const LideraAdmin: React.FC = () => {
 
             {activeSubTab === 'data' ? (
                 <div className="space-y-6">
+                    {error && <p role="alert">Não foi possível atualizar os totais. <button className="underline" onClick={()=>refresh()}>Tentar novamente</button></p>}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <motion.button whileHover={{ scale: 1.02 }} onClick={() => setShowLeadersModal(true)} className="bg-[#1a1a1a] p-8 rounded-3xl border border-white/5 text-left group hover:border-brand-neon transition-all">
+                        <motion.button whileHover={{ scale: 1.02 }} onClick={() => fetchLeaders(null)} className="bg-[#1a1a1a] p-8 rounded-3xl border border-white/5 text-left group hover:border-brand-neon transition-all">
                             <span className="text-[10px] uppercase font-bold text-white/30 tracking-widest block mb-1 group-hover:text-brand-neon">Líderes Cadastrados</span>
                             <div className="flex items-center justify-between mb-4">
-                                <span className="text-5xl font-display text-white">{loadingLeaders ? '...' : stats.total}</span>
+                                <span className="text-5xl font-display text-white">{stats?.total ?? pending}</span>
                                 <Users size={32} className="text-white/10 group-hover:text-brand-neon transition-colors" />
                             </div>
                             <div className="flex gap-4 text-[10px] uppercase font-bold text-white/40">
-                                <div className="flex items-center gap-1"><Building2 size={12} className="text-brand-neon" /> <span>Capital: <b className="text-white">{loadingLeaders ? '...' : stats.capital}</b></span></div>
-                                <div className="flex items-center gap-1"><MapPin size={12} className="text-brand-pink" /> <span>Interior: <b className="text-white">{loadingLeaders ? '...' : stats.interior}</b></span></div>
+                                <div className="flex items-center gap-1"><Building2 size={12} className="text-brand-neon" /> <span>Capital: <b className="text-white">{stats?.capital ?? pending}</b></span></div>
+                                <div className="flex items-center gap-1"><MapPin size={12} className="text-brand-pink" /> <span>Interior: <b className="text-white">{stats?.interior ?? pending}</b></span></div>
                             </div>
-                            {leaderNames(leaders)}
+                            {stats && leaderNames(stats.names,stats.total)}
                         </motion.button>
-                        <motion.button whileHover={{ scale: 1.02 }} onClick={() => setShowSectorModal(true)} className="bg-[#1a1a1a] p-8 rounded-3xl border border-white/5 text-left group hover:border-brand-pink transition-all">
+                        <motion.button whileHover={{ scale: 1.02 }} disabled={!topSectorData} onClick={() => fetchLeaders(topSectorData.sector)} className="bg-[#1a1a1a] p-8 rounded-3xl border border-white/5 text-left group hover:border-brand-pink transition-all">
                             <span className="text-[10px] uppercase font-bold text-white/30 tracking-widest block mb-1 group-hover:text-brand-pink">Setor com mais Líderes</span>
                             <div className="flex items-center justify-between">
                                 <div className="flex flex-col">
-                                    <span className="text-3xl font-display text-white">Setor {loadingLeaders ? '-' : (topSectorData?.sector || '-')}</span>
-                                    <span className="text-xs uppercase font-bold text-white/30">{loadingLeaders ? '...' : (topSectorData?.count || 0)} Líderes</span>
+                                    <span className="text-3xl font-display text-white">Setor {topSectorData?.sector || '-'}</span>
+                                    <span className="text-xs uppercase font-bold text-white/30">{stats ? (topSectorData?.count || 0) : pending} Líderes</span>
                                 </div>
                                 <PieChart size={32} className="text-white/10 group-hover:text-brand-pink transition-colors" />
                             </div>
-                            {topSectorData && leaderNames(leaders.filter(l => l.setor === topSectorData.sector))}
+                            {topSectorData && leaderNames(topSectorData.names,topSectorData.count)}
                         </motion.button>
                     </div>
 
                     <AnimatePresence>
-                        {showLeadersModal && (
+                        {listSector !== undefined && (
                             <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowLeadersModal(false)} className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
+                                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeList} className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
                                 <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="relative bg-[#1a1a1a] border-2 border-white/10 w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[80vh]">
                                     <div className="p-6 border-b border-white/5 bg-white/5 flex items-center justify-between">
-                                        <h3 className="font-display uppercase text-xl text-white">Líderes Cadastrados</h3>
-                                        <button onClick={() => setShowLeadersModal(false)} className="text-white/30 hover:text-white transition-colors"><X size={24} /></button>
+                                        <h3 className="font-display uppercase text-xl text-white">{listSector?'Líderes do Setor '+listSector:'Líderes Cadastrados'}</h3>
+                                        <button onClick={closeList} className="text-white/30 hover:text-white transition-colors"><X size={24} /></button>
                                     </div>
                                     <div className="flex-1 overflow-y-auto p-4 custom-scrollbar space-y-2">
-                                        {leaders.length === 0 && !loadingLeaders ? (
-                                            <div className="p-10 text-center text-white/20 uppercase font-bold text-xs">Nenhum líder encontrado.</div>
-                                        ) : leaders.map(leaderCard)}
-                                    </div>
-                                </motion.div>
-                            </div>
-                        )}
-                        {showSectorModal && (
-                            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowSectorModal(false)} className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
-                                <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="relative bg-[#1a1a1a] border-2 border-white/10 w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[80vh]">
-                                    <div className="p-6 border-b border-white/5 bg-white/5 flex items-center justify-between">
-                                        <h3 className="font-display uppercase text-xl text-white">Líderes do Setor {topSectorData?.sector}</h3>
-                                        <button onClick={() => setShowSectorModal(false)} className="text-white/30 hover:text-white transition-colors"><X size={24} /></button>
-                                    </div>
-                                    <div className="flex-1 overflow-y-auto p-4 custom-scrollbar space-y-2">
-                                        {topSectorData && leaders.filter(l => l.setor === topSectorData.sector).map(leaderCard)}
+                                        {leaders.map(leaderCard)}
+                                        {loadingLeaders ? <p role="status">Carregando cadastros…</p> :
+                                          listError || hasMore ? <button className="p-3 underline" disabled={!!deletingLeader}
+                                            onClick={()=>fetchLeaders(listSector,leaders.length)}>
+                                            {listError?'Tentar novamente':'Ver mais cadastros'}
+                                          </button> : !leaders.length && <p>Nenhum líder encontrado.</p>}
                                     </div>
                                 </motion.div>
                             </div>
@@ -2148,6 +2137,7 @@ function Workspace({onBack,onNavigate,exit}:AdminDashboardProps & {exit:()=>void
   
   const [adminView,setAdminView]=useState<'menu'|'dashboard'|'presence'|'estoque'>('menu');
   const usage=useUsage(adminView==='dashboard');
+  const lideraSummary=useLideraSummary(adminView==='dashboard' && activeTab==='lidera');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [heroDimensions, setHeroDimensions] = useState({ width: 0, height: 0 });
 
@@ -2209,7 +2199,7 @@ function Workspace({onBack,onNavigate,exit}:AdminDashboardProps & {exit:()=>void
           {activeTab === 'usage' && <UsageDashboard state={usage}/>}
           {activeTab === 'presence' && <PresenceControl />}
           {activeTab === 'shirt_requests' && <ShirtRequestsAdmin />}
-          {activeTab === 'lidera' && <LideraAdmin />}
+          {activeTab === 'lidera' && <LideraAdmin {...lideraSummary} />}
           {activeTab === 'bible' && <BibleAdmin />}
           {activeTab === 'keepalive' && <KeepaliveAdmin />}
           {activeTab === 'builder' && (

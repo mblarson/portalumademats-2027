@@ -51,8 +51,13 @@ await p.route('https://www.youtube.com/iframe_api',r=>r.fulfill({contentType:'ap
    getPlayerState(){return -1}
    playVideo(){
      if(!this.frame.dataset.audio)this.events.onAutoplayBlocked({target:this})
-     else this.frame.dataset.playing=this.frame.dataset.audio
+     else this.events.onStateChange({data:1,target:this})
    }
+   pauseVideo(){this.events.onStateChange({data:2,target:this})}
+   getCurrentTime(){return Number(this.frame.dataset.position||0)}
+   getDuration(){return 120}
+   seekTo(t){this.frame.dataset.position=t}
+   isMuted(){return this.frame.dataset.audio==='muted'}
    mute(){this.frame.dataset.audio='muted'}
    unMute(){this.frame.dataset.audio='audible'}
    destroy(){this.frame.remove()}
@@ -82,9 +87,21 @@ try{
    assert.equal(url.searchParams.get('origin'),origin)
    const sound=p.getByRole('button',{name:'Ativar som'})
    await sound.waitFor()
-   assert.equal(await player.getAttribute('data-playing'),'muted')
+   assert.equal(await player.getAttribute('data-audio'),'muted')
    await sound.click()
-   assert.equal(await player.getAttribute('data-playing'),'audible')
+   assert.equal(await player.getAttribute('data-audio'),'audible')
+   const control=name=>p.getByRole('button',{name,exact:true})
+   await control('Pausar').click()
+   await control('Avançar 10 segundos').click()
+   assert.equal(await player.getAttribute('data-position'),'10')
+   await control('Voltar 10 segundos').click()
+   assert.equal(await player.getAttribute('data-position'),'0')
+   await control('Reproduzir').click()
+   await control('Tela cheia').click()
+   await control('Sair da tela cheia').waitFor()
+   assert(await p.locator('.ld-video-box').evaluate(el=>el.clientWidth>=window.innerWidth-2))
+   await control('Sair da tela cheia').click()
+   await control('Tela cheia').waitFor()
    const support=p.getByRole('region',{name:'Materiais de Apoio'})
    await support.waitFor()
    assert.equal(await support.getByRole('listitem').count(),2)
@@ -106,5 +123,5 @@ try{
    assert.equal(await support.count(),0)
    await p.getByLabel('Fechar').click()
  }
- console.log('OK Lidera Google PKCE simulado, perfil, cards, vídeo e download em duas telas')
+ console.log('OK Lidera Google PKCE simulado, perfil, cards, controles de vídeo e download em duas telas')
 }finally{await browser.close()}
