@@ -6,7 +6,6 @@ import { LideraView, type Orientation, type UserProfile } from './LideraView';
 
 export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   // Auth & Onboarding States
-  const [guest, setGuest] = useState(false);
   const [user, setUser] = useState<User>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [notice, setNotice] = useState('');
@@ -24,8 +23,7 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
   const [retry, setRetry] = useState(0);
   useEffect(() => {
-    if (guest || !user || !profile) return;
-    // Password access already received a temporary catalog. Only Google sessions refresh.
+    if (!user || !profile) return;
     // Keep the current lesson mounted during refreshes, including offline retries.
     let disposed = false;
     let pending = false;
@@ -37,6 +35,11 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       try {
         const catalog = await publishedOrientations();
         if (!disposed) {
+          if (catalog === null) {
+            setOrientations([]);
+            setProfile(null);
+            return;
+          }
           setOrientations(catalog);
           setLoadError(false);
           lastRefresh = Date.now();
@@ -48,7 +51,6 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         if (!disposed) setLoading(false);
       }
     };
-    // Password login already returned the catalog.
     void refresh(true);
     const resume = () => void refresh();
     const reconnect = () => { lastRefresh = 0; resume(); };
@@ -63,7 +65,7 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       window.removeEventListener('online', reconnect);
       window.removeEventListener('pageshow', resume);
     };
-  }, [guest, user, profile, retry]);
+  }, [user, profile, retry]);
 
   const checkUser = async () => {
     setNotice('');
@@ -83,14 +85,12 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       }
       const { data: { user: validatedUser }, error: authError } = await supabase.auth.getUser();
 
-      if (authError || !validatedUser) {
+      if (authError || !validatedUser || !(validatedUser.app_metadata?.provider === 'google' || validatedUser.app_metadata?.providers?.includes('google'))) {
         if (callback) setNotice('Sessão inválida. Entre novamente com o Google.');
         setUser(null);
         setProfile(null);
         return;
       }
-
-
 
       const { data: profileData, error } = await supabase
         .from('lidera_logins')
@@ -132,21 +132,6 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     }
   };
 
-  const handlePassword = async (password: string) => {
-    setNotice('');
-    const response = await fetch('/api/lidera', {
-      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})
-    });
-    if (response.status === 403) throw new Error('Senha incorreta.');
-    if (response.status === 429) throw new Error("Muitas tentativas. Aguarde um minuto.");
-    if (response.status === 503) throw new Error('Serviço temporariamente indisponível. Tente novamente.');
-    if (!response.ok) throw new Error('Não foi possível carregar as orientações. Tente novamente.');
-    setOrientations(await response.json());
-    setLoadError(false);
-    setLoading(false);
-    setGuest(true);
-  };
-
   const handleSaveProfile = async (details: UserProfile) => {
     if (!user) return;
 
@@ -172,12 +157,6 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   };
 
   const handleLogout = async () => {
-    if (guest) {
-      setGuest(false);
-      setOrientations([]);
-      setLoading(true);
-      return;
-    }
     await supabase.auth.signOut({scope:'local'});
     setUser(null);
     setProfile(null);
@@ -186,11 +165,11 @@ export const LideraPortal: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
 
   return <LideraView
-    stage={guest ? 'library' : isCheckingProfile ? 'checking' : !user ? 'login' : !profile ? 'register' : 'library'}
+    stage={isCheckingProfile ? 'checking' : !user ? 'login' : !profile ? 'register' : 'library'}
     name={user?.user_metadata.full_name || user?.user_metadata.name || user?.email} profile={profile} notice={notice}
     saving={isSavingProfile} connecting={isLoggingIn}
     items={orientations} loading={loading} loadError={loadError}
-    onPassword={handlePassword} onLogin={handleGoogleLogin} onSave={handleSaveProfile} onLogout={handleLogout}
+    onLogin={handleGoogleLogin} onSave={handleSaveProfile} onLogout={handleLogout}
     onBack={onBack} onRetry={user && profile ? ()=>setRetry(n=>n+1) : checkUser}
   />;
 };

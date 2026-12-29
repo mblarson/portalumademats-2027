@@ -20,10 +20,7 @@ O cliente em `lib/supabaseClient.ts` mantém a URL e a chave pública anônima d
 
 ## Lidera
 
-A partir da v1.33, /api/lidera consulta a função lidera-catalogo. O login Google exige uma sessão validada pelo Supabase e um cadastro em lidera_logins. Não há aprovação manual de líderes. A senha compartilhada usa um verificador bcrypt privado no banco e dá acesso temporário, sem criar perfil. Ao recarregar, entre novamente. Os arquivos internos recebem URLs assinadas por duas horas. Links externos seguem as permissões do provedor.
-
-Para configurar outro ambiente, aplique lidera_access, cadastre um verificador bcrypt 2a com custo 11 ou maior em portal_private.lidera_access (coluna verifier, linha singleton) por um canal de administração seguro e publique lidera-catalogo. Nunca versionar o verificador ou a senha. A função verifica as credenciais internamente e precisa aceitar requisições sem JWT para o login por senha. Valide o catálogo na aplicação antes de aplicar lidera_catalog_private e atualizar lidera-arquivo. A função de arquivos continua atendendo o Admin com uma sessão válida.
-
+O Lidera usa somente login Google. A função lidera-catalogo valida a sessão OAuth e o cadastro em lidera_logins. O Admin pode excluir um cadastro do Lidera sem excluir a conta de autenticação nem os dados dos demais módulos. A pessoa pode se cadastrar novamente. Links de arquivos emitidos antes da exclusão expiram em até duas horas.
 
 ### Retorno do Google no Lidera
 

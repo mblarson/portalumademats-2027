@@ -1009,6 +1009,54 @@ const LideraAdmin: React.FC = () => {
     // Dados de Líderes
     const [leaders, setLeaders] = useState<any[]>([]);
     const [loadingLeaders, setLoadingLeaders] = useState(true);
+    const [deletingLeader, setDeletingLeader] = useState<string | null>(null);
+    const leaderName = (leader: any) => leader.user_name?.trim() || leader.email || 'Nome não informado';
+
+    const deleteLeader = async (leader: any) => {
+        if (deletingLeader || !leader.id) return;
+        const identity = [leaderName(leader), leader.email].filter(Boolean);
+        if (!window.confirm('Excluir o cadastro de ' + [...new Set(identity)].join(' — ') +
+            ' do Lidera? A pessoa poderá se cadastrar novamente pelo Google.')) return;
+        setDeletingLeader(leader.id);
+        try {
+            const result = await fetch('/api/admin-session/lidera_logins?id=' + encodeURIComponent(leader.id), {
+                method: 'DELETE', credentials: 'same-origin'
+            });
+            if (result.status !== 204 && result.status !== 404) throw new Error();
+            setLeaders(current => current.filter(item => item.id !== leader.id));
+        } catch {
+            window.alert('Não foi possível excluir o cadastro. Atualize a página e tente novamente.');
+        } finally {
+            setDeletingLeader(null);
+        }
+    };
+
+    const leaderCard = (leader: any) => (
+        <div key={leader.id} className="bg-white/5 p-4 rounded-xl flex flex-wrap items-center gap-3">
+            <div className="flex-1 min-w-[130px] break-words">
+                <strong className="block text-base text-white">{leaderName(leader)}</strong>
+                {leader.email && leader.email !== leaderName(leader) &&
+                    <span className="block text-xs text-white/70 break-all">{leader.email}</span>}
+                <span className="block text-xs text-white/70 mt-1">
+                    {leader.tipo_localidade === 'capital'
+                        ? 'Capital · Setor ' + (leader.setor || '-') + ' · ' + (leader.congregacao || '-')
+                        : 'Interior · ' + (leader.cidade || '-')}
+                </span>
+            </div>
+            <button type="button" onClick={() => deleteLeader(leader)} disabled={!!deletingLeader || loadingLeaders}
+                aria-label={'Excluir cadastro de ' + leaderName(leader)}
+                className="inline-flex items-center gap-2 text-red-300 text-xs font-bold py-3 px-2 disabled:opacity-50">
+                <Trash2 size={16}/>{deletingLeader === leader.id ? 'Excluindo…' : 'Excluir'}
+            </button>
+        </div>
+    );
+
+    const leaderNames = (items: any[]) => !loadingLeaders && items.length > 0 && (
+        <span className="block text-sm font-semibold mt-3 text-white break-words">
+            {items.slice(0,3).map(leaderName).join(' · ')}
+            {items.length > 3 && ' + ' + (items.length - 3)}
+        </span>
+    );
     const [showLeadersModal, setShowLeadersModal] = useState(false);
     const [showSectorModal, setShowSectorModal] = useState(false);
 
@@ -1169,7 +1217,7 @@ const LideraAdmin: React.FC = () => {
                 {activeSubTab === 'data' && (
                     <button 
                         onClick={fetchLeaders} 
-                        disabled={loadingLeaders}
+                        disabled={loadingLeaders || !!deletingLeader}
                         className="bg-white/5 hover:bg-white/10 p-3 rounded-xl text-brand-neon transition-all flex items-center gap-2 border border-white/5 active:scale-95"
                         title="Sincronizar Banco"
                     >
@@ -1197,6 +1245,7 @@ const LideraAdmin: React.FC = () => {
                                 <div className="flex items-center gap-1"><Building2 size={12} className="text-brand-neon" /> <span>Capital: <b className="text-white">{loadingLeaders ? '...' : stats.capital}</b></span></div>
                                 <div className="flex items-center gap-1"><MapPin size={12} className="text-brand-pink" /> <span>Interior: <b className="text-white">{loadingLeaders ? '...' : stats.interior}</b></span></div>
                             </div>
+                            {leaderNames(leaders)}
                         </motion.button>
                         <motion.button whileHover={{ scale: 1.02 }} onClick={() => setShowSectorModal(true)} className="bg-[#1a1a1a] p-8 rounded-3xl border border-white/5 text-left group hover:border-brand-pink transition-all">
                             <span className="text-[10px] uppercase font-bold text-white/30 tracking-widest block mb-1 group-hover:text-brand-pink">Setor com mais Líderes</span>
@@ -1207,6 +1256,7 @@ const LideraAdmin: React.FC = () => {
                                 </div>
                                 <PieChart size={32} className="text-white/10 group-hover:text-brand-pink transition-colors" />
                             </div>
+                            {topSectorData && leaderNames(leaders.filter(l => l.setor === topSectorData.sector))}
                         </motion.button>
                     </div>
 
@@ -1222,27 +1272,7 @@ const LideraAdmin: React.FC = () => {
                                     <div className="flex-1 overflow-y-auto p-4 custom-scrollbar space-y-2">
                                         {leaders.length === 0 && !loadingLeaders ? (
                                             <div className="p-10 text-center text-white/20 uppercase font-bold text-xs">Nenhum líder encontrado.</div>
-                                        ) : leaders.map((l, idx) => (
-                                            <div key={idx} className="bg-white/5 p-4 rounded-xl flex flex-col gap-1">
-                                                <div className="flex justify-between items-start">
-                                                    <span className="text-sm font-bold uppercase tracking-wide text-white">{l.user_name || 'Anônimo'}</span>
-                                                    <span className={`text-[8px] font-bold px-2 py-0.5 rounded uppercase ${l.tipo_localidade === 'capital' ? 'bg-brand-neon/20 text-brand-neon' : 'bg-brand-pink/20 text-brand-pink'}`}>
-                                                        {l.tipo_localidade}
-                                                    </span>
-                                                </div>
-                                                <div className="flex items-center gap-2 opacity-40 text-[9px] uppercase font-bold">
-                                                    {l.tipo_localidade === 'capital' ? (
-                                                        <>
-                                                            <span>Setor {l.setor || '-'}</span>
-                                                            <span>•</span>
-                                                            <span>{l.congregacao || '-'}</span>
-                                                        </>
-                                                    ) : (
-                                                        <span>{l.cidade || '-'}</span>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        ))}
+                                        ) : leaders.map(leaderCard)}
                                     </div>
                                 </motion.div>
                             </div>
@@ -1256,12 +1286,7 @@ const LideraAdmin: React.FC = () => {
                                         <button onClick={() => setShowSectorModal(false)} className="text-white/30 hover:text-white transition-colors"><X size={24} /></button>
                                     </div>
                                     <div className="flex-1 overflow-y-auto p-4 custom-scrollbar space-y-2">
-                                        {leaders.filter(l => l.setor === topSectorData?.sector).map((l, idx) => (
-                                            <div key={idx} className="bg-white/5 p-4 rounded-xl flex flex-col gap-1">
-                                                <span className="text-sm font-bold uppercase tracking-wide text-white">{l.user_name}</span>
-                                                <span className="opacity-40 text-[9px] uppercase font-bold">{l.congregacao || '-'}</span>
-                                            </div>
-                                        ))}
+                                        {topSectorData && leaders.filter(l => l.setor === topSectorData.sector).map(leaderCard)}
                                     </div>
                                 </motion.div>
                             </div>

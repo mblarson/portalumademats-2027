@@ -22,6 +22,14 @@ export default async function handler(req:NextApiRequest,res:NextApiResponse) {
   const {data,error}=await supabase.rpc('portal_admin_access',{operation:'check',credential});
   if(error||data!=='ok') return res.status(error?503:401).end();
 
+  if (table === 'lidera_logins' && req.method === 'DELETE') {
+    const id = req.query.id;
+    if (typeof id !== 'string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id))
+      return res.status(400).end();
+    const result = await supabase.rpc('portal_remove_lidera_profile', {credential, profile_id:id});
+    return res.status(result.error ? 503 : result.data ? 204 : 404).end();
+  }
+
   // Never forward cookies, client-supplied auth or arbitrary destinations.
   const url=new URL('/rest/v1/'+(report ? 'rpc/portal_access_report' : table),SUPABASE_URL);
   if(!report) url.search=new URL(req.url!, 'http://localhost').search;

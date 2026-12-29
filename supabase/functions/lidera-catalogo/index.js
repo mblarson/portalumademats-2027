@@ -11,19 +11,18 @@ function reply(status,data = {}) {return Response.json(data,{status,headers})}
 
 async function authorize(req) {
   const auth = req.headers.get('authorization')
-  if (auth?.startsWith('Bearer ')) {
-    const {data:{user},error} = await db.auth.getUser(auth.slice(7))
-    if (error || !user || !user.app_metadata.providers?.includes('google')) return 401
-    const profile = await db.from('lidera_logins').select('user_id').eq('user_id',user.id).limit(1)
-    if (profile.error) return 503
-    return profile.data.length ? 200 : 403
-  }
-  const {password} = await req.json()
-  if (typeof password !== 'string' || !password || password.length>72) return 403
-  const {data,error} = await db.rpc('lidera_check_password',{
-    candidate:password,source_address:req.headers.get('cf-connecting-ip') || 'gateway'
-  })
-  return error ? 503 : data
+  if (!auth?.startsWith('Bearer ')) return 401
+  const token = auth.slice(7)
+  const {data,error} = await db.auth.getClaims(token)
+  const claims = data?.claims
+  if (error || !claims?.sub || !claims.amr?.some(entry=>entry.method==='oauth')) return 401
+  const meta = claims.app_metadata
+  if (meta?.provider !== 'google' && !meta?.providers?.includes('google')) return 401
+  const {data:{user},error:authError} = await db.auth.getUser(token)
+  if (authError || user?.id !== claims.sub) return 401
+  const profile = await db.from('lidera_logins').select('user_id').eq('user_id',user.id).limit(1)
+  if (profile.error) return 503
+  return profile.data.length ? 200 : 403
 }
 
 Deno.serve(async req=>{
