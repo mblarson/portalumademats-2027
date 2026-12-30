@@ -1,5 +1,7 @@
-import React, {useEffect, useState} from 'react';
-import {CalendarCheck, ChevronLeft, ChevronRight, RefreshCw, Search, Trophy, Users} from 'lucide-react';
+import React, {useEffect, useRef, useState} from 'react';
+import {CalendarCheck, ChevronLeft, ChevronRight, RefreshCw, Search, Trophy, Users, X, MapPin, CheckCircle2} from 'lucide-react';
+
+import type {playerHistory} from '../jornada/admin-history.js';
 
 type Mode = 'all' | 'ranking' | 'streak';
 interface Player {
@@ -18,6 +20,7 @@ const views = [
 const day=(iso:string)=>iso.slice(5).split('-').reverse().join('/');
 
 export function JornadaAdmin(){
+  const [selected,setSelected]=useState<Player>();
   const [mode,setMode]=useState<Mode>('all');
   const [report,setReport]=useState<Report>();
   const [term,setTerm]=useState('');
@@ -105,10 +108,11 @@ export function JornadaAdmin(){
               {streak && report.dates.map(date=><th scope="col" key={date}>{day(date)}</th>)}
               <th scope="col">{streak?'Total':'Checkpoints'}</th>
             </tr></thead>
-            <tbody>{report.rows.map(player=><tr key={player.user_id}>
+            <tbody>{report.rows.map(player=><tr key={player.user_id} onClick={()=>setSelected(player)}>
               {mode==='ranking' && <td className="jb-rank">{player.position}º</td>}
-              <td><strong>{player.name}</strong><small>{player.email}</small>
-                {streak && player.estimated && <small className="jb-estimate">Data estimada</small>}</td>
+              <td><button type="button" className="jb-player" aria-haspopup="dialog" aria-label={'Ver histórico de '+player.name}>
+                <strong>{player.name} <ChevronRight size={16} aria-hidden="true"/></strong><small>{player.email}</small>
+                {streak && player.estimated && <small className="jb-estimate">Data estimada</small>}</button></td>
               {streak && player.days.map((count,i)=><td key={i}>{count}</td>)}
               <td><b>{player.checkpoints}</b></td>
             </tr>)}</tbody>
@@ -124,5 +128,85 @@ export function JornadaAdmin(){
           </footer>
         </>}
     </div>
+    {selected && <PlayerDialog key={selected.user_id} player={selected} dismiss={()=>setSelected(undefined)}/>}
   </section>;
+}
+
+const digits=(n:number)=>String(n).padStart(2,'0');
+
+function PlayerDialog({player,dismiss}:{player:Player;dismiss:()=>void}){
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [data,setData]=useState<ReturnType<typeof playerHistory>>();
+  const [error,setError]=useState('');
+  const [retry,setRetry]=useState(0);
+
+  useEffect(()=>{
+    const el=dialog.current;
+    const overflow=document.body.style.overflow;
+    document.body.style.overflow='hidden';
+    el.showModal();
+    return ()=>{
+      el.close();
+      document.body.style.overflow=overflow;
+    };
+  },[]);
+
+  useEffect(()=>{
+    const ctrl=new AbortController();
+    setError('');
+    async function load(){
+      try {
+        const response=await fetch('/api/admin-session/jornada',{
+          method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
+          signal:ctrl.signal,body:JSON.stringify({mode:'history',userId:player.user_id})
+        });
+        if(response.status===401)return setError('Sessão expirada. Entre novamente no Admin.');
+        if(response.status===404)return setError('Participante não encontrado. Atualize a lista.');
+        if(!response.ok)throw Error();
+        const record=await response.json();
+        if(!ctrl.signal.aborted)setData(record);
+      }catch{
+        if(!ctrl.signal.aborted)setError('Não foi possível carregar o histórico.');
+      }
+    }
+    void load();
+    return ()=>ctrl.abort();
+  },[player.user_id,retry]);
+
+  return <dialog ref={dialog} className="jb-history" aria-labelledby="jb-person"
+    onCancel={dismiss} onClick={e=>{if(e.target===dialog.current)dismiss();}}>
+    <div className="jb-profile">
+      <div className="jb-person-head">
+        <div><h2 id="jb-person">{player.name}</h2><p>{player.email}</p></div>
+        <button type="button" aria-label="Fechar histórico" onClick={dismiss}><X size={20}/></button>
+      </div>
+      <div className="jb-history-content">
+        {error?<div role="alert">{error}<button type="button" onClick={()=>setRetry(n=>n+1)}>Tentar novamente</button></div>:
+          !data?<p role="status">Carregando histórico…</p>:<>
+            <div className="jb-current">
+              <span><MapPin size={16}/>Mundo atual · {digits(data.current.number)}</span>
+              <h3>{data.current.title}</h3>
+              <p>{data.current.done} de {data.current.total} checkpoints neste mundo</p>
+              <progress aria-label="Checkpoints no mundo atual" value={data.current.done} max={data.current.total}/>
+            </div>
+            <h3 className="jb-history-title">Checkpoints concluídos <b>{data.count}</b></h3>
+            {!data.count && <p>Nenhum checkpoint concluído até agora.</p>}
+            {data.groups.some(g=>g.stages.some(s=>s.estimated && s.date)) &&
+              <p>Datas estimadas usam a última leitura registrada no checkpoint.</p>}
+            {data.groups.map(group=><section key={group.number}>
+              <h4>Mundo {digits(group.number)} · {group.title}</h4>
+              <ol>
+                {group.stages.map(stage=><li key={stage.number}>
+                  <CheckCircle2 size={18} aria-hidden="true"/>
+                  <div><strong>{digits(stage.number)} · {stage.title}</strong><small>{stage.reference}</small></div>
+                  <div className="jb-when">{stage.date?
+                    <><time dateTime={stage.date}>{stage.date.split('-').reverse().join('/')}</time>
+                      {stage.estimated && <small>Estimada</small>}</>:'Sem data'}</div>
+                </li>)}
+              </ol>
+            </section>)}
+          </>}
+      </div>
+    </div>
+  </dialog>;
 }
