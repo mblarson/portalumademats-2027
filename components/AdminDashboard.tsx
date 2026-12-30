@@ -1,3 +1,4 @@
+import { JornadaAdmin } from './JornadaAdmin';
 import {useLideraSummary} from '../hooks/useLideraSummary';
 import {groupLessons,resolveYoutube,videoRow,youtubeSource} from '../lib/lideraYoutube';
 import { UsageDashboard, useUsage } from './UsageDashboard';
@@ -2133,7 +2134,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = props => (
 function Workspace({onBack,onNavigate,exit}:AdminDashboardProps & {exit:()=>void}) {
   const { config, saveConfig } = useSiteConfig();
   const [draftConfig, setDraftConfig] = useState<SiteConfig>(config);
-  const [activeTab, setActiveTab] = useState<'analytics' | 'usage' | 'builder' | 'keepalive' | 'presence' | 'bible' | 'lidera' | 'shirt_requests'>('analytics');
+  const [activeTab, setActiveTab] = useState<'analytics' | 'usage' | 'builder' | 'keepalive' | 'presence' | 'bible' | 'lidera' | 'jornada' | 'shirt_requests'>('analytics');
   
   const [adminView,setAdminView]=useState<'menu'|'dashboard'|'presence'|'estoque'>('menu');
   const usage=useUsage(adminView==='dashboard');
@@ -2172,6 +2173,7 @@ function Workspace({onBack,onNavigate,exit}:AdminDashboardProps & {exit:()=>void
     { id: 'analytics', label: 'Acessos', icon: BarChart3, color: 'bg-white', textColor: 'text-black' },
     { id: 'usage', label: 'Consumo', icon: Gauge, color: 'bg-brand-neon', textColor: 'text-black' },
     { id: 'lidera', label: 'Lidera UMADEMATS', icon: GraduationCap, color: 'bg-brand-neon', textColor: 'text-black' },
+    { id: 'jornada', label: 'Jornada Bíblica', icon: Trophy, color: 'bg-brand-neon', textColor: 'text-black' },
     { id: 'shirt_requests', label: 'Pedidos Camisetas', icon: ClipboardList, color: 'bg-brand-neon', textColor: 'text-black' },
     { id: 'bible', label: 'Leitura Bíblica', icon: BookOpen, color: 'bg-brand-purple', textColor: 'text-white' },
     { id: 'presence', label: 'Presença', icon: List, color: 'bg-brand-pink', textColor: 'text-white' },
@@ -2200,6 +2202,7 @@ function Workspace({onBack,onNavigate,exit}:AdminDashboardProps & {exit:()=>void
           {activeTab === 'presence' && <PresenceControl />}
           {activeTab === 'shirt_requests' && <ShirtRequestsAdmin />}
           {activeTab === 'lidera' && <LideraAdmin {...lideraSummary} />}
+          {activeTab === 'jornada' && <JornadaAdmin />}
           {activeTab === 'bible' && <BibleAdmin />}
           {activeTab === 'keepalive' && <KeepaliveAdmin />}
           {activeTab === 'builder' && (

@@ -254,3 +254,54 @@
 .ld-files .ld-pair-video,.ld-video-preview button{display:inline-flex;align-items:center;gap:7px;justify-self:start;font-weight:700;font-size:13px;color:var(--lime)}
 .ld-video-preview{display:grid;gap:8px;min-width:0}
 .ld-video-preview .ld-youtube{width:100%;aspect-ratio:16/9;min-height:200px;border:none;border-radius:10px;background:#000}
+
+/* Jornada Bíblica */
+.jb-admin{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);font-variant-numeric:tabular-nums}
+.jb-admin header,.jb-admin footer,.jb-heading,.jb-heading label,.jb-admin button{display:flex;gap:10px;align-items:center}
+.jb-admin header,.jb-heading{justify-content:space-between;flex-wrap:wrap}
+.jb-admin h1{font:400 clamp(36px,5vw,78px)/1.15 ThunderAnton,sans-serif;text-transform:uppercase;color:var(--lime)}
+.jb-admin button,.jb-heading label{background:#10281b;border:1px solid #ffffff26;border-radius:14px;padding:10px 14px;min-height:44px;font-weight:700}
+.jb-admin button:disabled{opacity:.45}
+.jb-admin button:not(:disabled):hover,.jb-heading label:focus-within{border-color:var(--lime)}
+.jb-views{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.jb-views button{display:grid;grid-template-columns:1fr auto;text-align:left;gap:6px;padding:clamp(16px,2vw,32px);border-radius:20px}
+.jb-views strong{grid-area:1/1;font:400 clamp(38px,4vw,64px)/1.15 ThunderAnton,sans-serif}
+.jb-views svg{color:var(--lime);align-self:start}
+.jb-views span{grid-column:1/-1}
+.jb-views button[aria-pressed=true]{background:var(--lime);color:var(--ink)}
+.jb-views button[aria-pressed=true] svg{color:inherit}
+.jb-results{padding:clamp(16px,2vw,32px);border-radius:20px;background:#10281b}
+.jb-heading{margin-bottom:14px}
+.jb-heading h2{font-size:clamp(21px,2vw,30px);font-weight:800;line-height:1.15}
+.jb-heading label{background:#06150e;font-size:16px;font-weight:400;width:min(100%,292px)}
+.jb-heading input{background:transparent;flex:1;min-width:0;outline:none!important}
+.jb-results p,.jb-results footer,.jb-results small,.jb-results th{font-size:14px;line-height:1.45;color:#bed2c5}
+.jb-results p{margin:14px 0}
+.jb-results p[role=alert]{color:#ffc3ac}
+.jb-results table{width:100%;margin:12px 0;text-align:left}
+.jb-results th,.jb-results td{padding:14px 6px}
+.jb-results tr{border-bottom:1px solid #ffffff1c}
+.jb-results th:first-child,.jb-results td:first-child{padding-left:0}
+.jb-results th:last-child,.jb-results td:last-child{text-align:right;padding-right:0}
+.jb-results small{display:block;font-size:13px}
+.jb-results td:has(strong){width:100%;overflow-wrap:anywhere}
+.jb-results b,.jb-results .jb-rank{color:var(--lime);font-size:18px;font-weight:800}
+.jb-results .jb-estimate{color:#ffe193}
+.jb-results footer span{margin-right:auto}
+@media(max-width:600px){
+ .jb-admin{gap:16px}
+ .jb-admin header button{padding:10px 12px}
+ .jb-admin header button span{display:none}
+ .jb-views{gap:6px}
+ .jb-views button{display:flex;flex-direction:column;align-items:start;padding:12px 9px;gap:8px;font-size:13px;line-height:1.2;border-radius:14px;overflow-wrap:anywhere}
+ .jb-views strong{font-size:32px}
+ .jb-heading label{width:100%}
+ .jb-results{padding:14px}
+ .jb-results th{font-size:12px}
+ .jb-results td{font-size:15px}
+ .jb-streak tr{display:grid;grid-template-columns:repeat(4,1fr)}
+ .jb-streak tr>:first-child{grid-column:1/-1}
+ .jb-streak th:first-child{display:none}
+ .jb-streak td:not(:first-child){padding-top:0}
+ .jb-streak tr>:nth-child(2){padding-left:0}
+}
