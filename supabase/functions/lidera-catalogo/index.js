@@ -1,7 +1,11 @@
 import {createClient} from 'npm:@supabase/supabase-js@2'
 
 const url = Deno.env.get('SUPABASE_URL')
-const db = createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),{
+const portalKey = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}')['portal_umademats_2027']
+if (typeof portalKey !== 'string' || !portalKey.startsWith('sb_secret_')) {
+  throw new Error('Chave do Portal ausente em SUPABASE_SECRET_KEYS')
+}
+const db = createClient(url,portalKey,{
   auth:{persistSession:false,autoRefreshToken:false}
 })
 const bucket = db.storage.from('lidera-files')

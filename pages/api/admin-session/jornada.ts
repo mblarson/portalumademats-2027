@@ -1,6 +1,6 @@
 import { playerHistory } from '../../../jornada/admin-history.js';
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../../lib/supabaseClient';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../../lib/supabaseClient';
 
 export default async function handler(req:NextApiRequest,res:NextApiResponse) {
   res.setHeader('Cache-Control','private, no-store');
@@ -19,7 +19,7 @@ export default async function handler(req:NextApiRequest,res:NextApiResponse) {
     const rpc=history?'jornada_history':'jornada_report';
     const result=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+rpc,{
       method:'POST',
-      headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+SUPABASE_ANON_KEY,
+      headers:{apikey:SUPABASE_PUBLISHABLE_KEY,
         'x-portal-admin':credential,'Content-Type':'application/json'},
       body:JSON.stringify(history?{player_id:userId}:{mode,term,skip_rows:page*25}),
       cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)

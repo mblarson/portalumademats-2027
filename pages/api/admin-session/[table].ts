@@ -1,5 +1,5 @@
 import type {NextApiRequest,NextApiResponse} from 'next';
-import {supabase, SUPABASE_URL, SUPABASE_ANON_KEY} from '../../../lib/supabaseClient';
+import {supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY} from '../../../lib/supabaseClient';
 
 const tables = new Set([
   'automation_logs','bible_announcements','bible_announcements_audit','hero_slides',
@@ -33,7 +33,7 @@ export default async function handler(req:NextApiRequest,res:NextApiResponse) {
   // Never forward cookies, client-supplied auth or arbitrary destinations.
   const url=new URL('/rest/v1/'+(report ? 'rpc/portal_access_report' : table),SUPABASE_URL);
   if(!report) url.search=new URL(req.url!, 'http://localhost').search;
-  const headers=new Headers({apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+SUPABASE_ANON_KEY,
+  const headers=new Headers({apikey:SUPABASE_PUBLISHABLE_KEY,
     'x-portal-admin':credential,'Content-Type':'application/json'});
   if(!report) for(const key of ['accept','prefer','range','range-unit']) {
     const value=req.headers[key];

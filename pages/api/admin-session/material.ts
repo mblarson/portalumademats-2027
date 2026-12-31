@@ -1,5 +1,5 @@
 import type {NextApiRequest, NextApiResponse} from 'next';
-import {SUPABASE_URL, SUPABASE_ANON_KEY, supabase} from '../../../lib/supabaseClient';
+import {SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, supabase} from '../../../lib/supabaseClient';
 
 export default async function handler(req:NextApiRequest,res:NextApiResponse){
   res.setHeader('Cache-Control','private, no-store');
@@ -24,7 +24,7 @@ export default async function handler(req:NextApiRequest,res:NextApiResponse){
     return res.json({id:data});
   }
   const response=await fetch(SUPABASE_URL+'/functions/v1/lidera-arquivo',{
-    method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY},
+    method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_PUBLISHABLE_KEY},
     body:JSON.stringify({credential,extension,bytes,remove,preview}),redirect:'error'
   });
   res.status(response.status).json(await response.json());

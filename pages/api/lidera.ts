@@ -1,5 +1,5 @@
 import type {NextApiRequest,NextApiResponse} from 'next';
-import {SUPABASE_URL, SUPABASE_ANON_KEY} from '../../lib/supabaseClient';
+import {SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY} from '../../lib/supabaseClient';
 
 export const config = {api:{bodyParser:{sizeLimit:'4kb'}}};
 
@@ -12,7 +12,7 @@ export default async function handler(req:NextApiRequest,res:NextApiResponse) {
   try {
     const response = await fetch(SUPABASE_URL+'/functions/v1/lidera-catalogo',{
       method:'POST', redirect:'error', signal:AbortSignal.timeout(12000),
-      headers:{apikey:SUPABASE_ANON_KEY,Authorization:authorization}
+      headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:authorization}
     });
     if (!response.ok) return res.status(response.status).end();
     return res.json(await response.json());

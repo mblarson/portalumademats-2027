@@ -1,17 +1,13 @@
 
 import { createClient } from '@supabase/supabase-js';
 
-// --- CONFIGURAÇÃO DO SUPABASE ---
-// 1. Vá em https://supabase.com/dashboard/project/_/settings/api
-// 2. Copie a "Project URL" e cole abaixo em SUPABASE_URL
-// 3. Copie a "anon" / "public" key e cole abaixo em SUPABASE_ANON_KEY
-
+// Chave pública do projeto. Nunca use uma chave secreta no navegador.
 const SUPABASE_URL = 'https://qvsjlvdiuxuotlmdmtzr.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF2c2psdmRpdXh1b3RsbWRtdHpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjY3Mjc2NzksImV4cCI6MjA4MjMwMzY3OX0.dc726TbFIssNIyjNAe6E5lfB0786Osb2D3KG91yOQso';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_qIXXO75f78mVL-tNm9VytA_2TuJHueC';
 
-export { SUPABASE_URL, SUPABASE_ANON_KEY };
+export { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY };
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   global: {
     fetch(input, init) {
       const url = new URL(input instanceof Request ? input.url : String(input), SUPABASE_URL);
